@@ -1,88 +1,20 @@
 /**
  * File: UserDashboard.jsx
- * Fungsi: Menampilkan dashboard pengguna, katalog barang, serta mengelola laporan pengguna melalui localStorage.
+ * Fungsi: Menampilkan dashboard pengguna, katalog barang, serta riwayat laporan.
  * Pembuat: Tim PBLIF03_MA03 (Jesina Holyblesty Simatupang dan Vivian Sarah Diva Alisianoi)
  */
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import UserSidebar from "../components/UserSidebar";
 import UserNavbar from "../components/UserNavbar";
 import ReportForm from "../components/ReportForm";
 import ItemDetail from "../components/ItemDetail";
 import RiwayatLaporan from "../components/RiwayatLaporan";
+import UserFooter from "../components/UserFooter";
 import "../App.css";
 
-const DUMMY_REPORTS = [
-    {
-        id: 1,
-        namaBarang: "Dompet Hitam Kulit",
-        jenis: "Kehilangan",
-        kategori: "Dompet",
-        lokasi: "Gedung Utama (Mushola Lantai 1)",
-        tanggal: "26 Sep 2026",
-        status: "Dipublikasikan",
-        foto: "https://images.unsplash.com/photo-1627123424574-724758594e93?auto=format&fit=crop&w=500&q=80",
-        deskripsi: "Dompet kulit warna hitam merek Fossil, berisi Kartu Identitas dan STTM.",
-    },
-    {
-        id: 2,
-        namaBarang: "Tumbler Corkcicle",
-        jenis: "Penemuan",
-        kategori: "Botol Minum",
-        lokasi: "Kantin",
-        tanggal: "24 Sep 2026",
-        status: "Dipublikasikan",
-        foto: "https://images.unsplash.com/photo-1602143407151-7111542de6e8?auto=format&fit=crop&w=500&q=80",
-        deskripsi: "Tumbler warna biru navy tertinggal di atas meja makan kantin.",
-    },
-    {
-        id: 3,
-        namaBarang: "Kunci Motor Honda",
-        jenis: "Kehilangan",
-        kategori: "Kunci",
-        lokasi: "Parkiran",
-        tanggal: "27 Sep 2026",
-        status: "Dipublikasikan",
-        foto: "https://images.unsplash.com/photo-1582139329536-e7284fece509?auto=format&fit=crop&w=500&q=80",
-        deskripsi: "Kunci kontak motor Honda Beat dengan gantungan kunci kecil warna merah.",
-    },
-    {
-        id: 4,
-        namaBarang: "Laptop ASUS Vivobook",
-        jenis: "Kehilangan",
-        kategori: "Elektronik",
-        lokasi: "Gedung TA",
-        tanggal: "28 Sep 2026",
-        status: "Dipublikasikan",
-        foto: "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=500&q=80",
-        deskripsi: "Laptop ASUS Vivobook warna silver yang tertinggal di ruang kelas.",
-    },
-    {
-        id: 5,
-        namaBarang: "Jaket Hitam",
-        jenis: "Penemuan",
-        kategori: "Pakaian",
-        lokasi: "Gedung Utama",
-        tanggal: "29 Sep 2026",
-        tanggalKejadian: "29 Sep 2026",
-        tanggalSelesai: "02 Okt 2026",
-        status: "Dikembalikan",
-        foto: "https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=500&q=80",
-        deskripsi: "Jaket hitam ditemukan di area lorong Gedung Utama.",
-        pesanPamdal: "Barang telah diserahkan kepada pemilik setelah bukti kepemilikan diverifikasi oleh Pamdal.",
-    },
-    {
-        id: 6,
-        namaBarang: "Earphone Wireless",
-        jenis: "Penemuan",
-        kategori: "Elektronik",
-        lokasi: "Smoking Area",
-        tanggal: "30 Sep 2026",
-        status: "Dipublikasikan",
-        foto: "https://images.unsplash.com/photo-1606220945770-b5b6c2c55bf1?auto=format&fit=crop&w=500&q=80",
-        deskripsi: "Earphone wireless putih ditemukan di sekitar Smoking Area.",
-    },
-];
+const API_URL = "http://localhost:5000/api/laporan";
+const REPORTS_STORAGE_KEY = "lost_found_user_reports";
 
 const KATEGORI_OPTIONS = [
     "Dompet",
@@ -103,8 +35,7 @@ const LOKASI_OPTIONS = [
     "Gedung Techno",
 ];
 
-const REPORTS_STORAGE_KEY = "lost_found_user_reports";
-
+// Mengambil laporan sementara dari localStorage
 const loadUserReports = () => {
     try {
         const savedReports = localStorage.getItem(REPORTS_STORAGE_KEY);
@@ -116,6 +47,7 @@ const loadUserReports = () => {
     }
 };
 
+// Menyimpan laporan sementara ke localStorage
 const saveUserReports = (reports) => {
     try {
         localStorage.setItem(
@@ -127,6 +59,7 @@ const saveUserReports = (reports) => {
     }
 };
 
+// Mengubah foto menjadi Data URL
 const fileToDataUrl = (file) => {
     if (!(file instanceof File)) {
         return Promise.resolve(file || "");
@@ -142,6 +75,7 @@ const fileToDataUrl = (file) => {
     });
 };
 
+// Menyesuaikan jenis laporan
 const getReportType = (report) => {
     const type = String(
         report?.jenisLaporan || report?.jenis || ""
@@ -158,6 +92,7 @@ const getReportType = (report) => {
     return "";
 };
 
+// Memeriksa apakah laporan masih dapat diedit
 const isReportEditable = (report) => {
     if (!report || report.status === "Dikembalikan") {
         return false;
@@ -181,12 +116,43 @@ export default function UserDashboard() {
     const [selectedItem, setSelectedItem] = useState(null);
     const [userReports, setUserReports] = useState(loadUserReports);
     const [editingReport, setEditingReport] = useState(null);
+    const mainRef = useRef(null);
 
+    // State data API
+    const [apiReports, setApiReports] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+
+    // State pencarian dan filter
     const [searchQuery, setSearchQuery] = useState("");
     const [filterJenis, setFilterJenis] = useState("Semua");
     const [filterKategori, setFilterKategori] = useState("");
     const [filterLokasi, setFilterLokasi] = useState("");
 
+    // Mengambil data laporan dari database melalui API
+    useEffect(() => {
+        const fetchReports = async () => {
+            try {
+                const response = await fetch(API_URL);
+
+                if (!response.ok) {
+                    throw new Error("Gagal mengambil data laporan.");
+                }
+
+                const data = await response.json();
+                setApiReports(Array.isArray(data) ? data : []);
+                setError("");
+            } catch (err) {
+                setError(err.message || "Tidak dapat terhubung ke server.");
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchReports();
+    }, []);
+
+    // Menyesuaikan format laporan localStorage
     const reportsForDisplay = userReports.map((report) => ({
         ...report,
         jenis: getReportType(report),
@@ -201,29 +167,39 @@ export default function UserDashboard() {
             .join(" • "),
     }));
 
-    // Data riwayat mencakup laporan pengguna dan dummy yang sudah dikembalikan.
-    const historyReports = [
-        ...reportsForDisplay,
-        ...DUMMY_REPORTS
-            .filter((item) => item.status === "Dikembalikan")
-            .map((item) => ({
-                ...item,
-                tanggalKejadian: item.tanggalKejadian || item.tanggal,
-                buktiFoto: item.foto,
-            })),
-    ];
+    // Riwayat sementara masih menggunakan localStorage
+    const historyReports = reportsForDisplay;
 
-    // Katalog hanya menampilkan laporan dengan status Dipublikasikan.
-    const activeReports = [
-        ...reportsForDisplay,
-        ...DUMMY_REPORTS,
-    ].filter((item) => item.status === "Dipublikasikan");
+    // Mengubah format data API agar sesuai dengan tampilan katalog
+    const activeReports = apiReports
+        .map((report) => ({
+            ...report,
+            namaBarang: report.nama_barang,
+            jenis: getReportType({
+                jenisLaporan: report.jenis_laporan,
+            }),
+            kategori: report.kategori,
+            lokasi: report.lokasi,
+            tanggal: report.tanggal_kejadian,
+            foto: report.foto,
+            deskripsi: [
+                report.merek_model,
+                report.warna,
+                report.deskripsi,
+                report.kronologi,
+            ]
+                .filter(Boolean)
+                .join(" • "),
+        }))
+        .filter((item) => item.status === "Dipublikasikan");
 
+    // Menyimpan perubahan laporan sementara
     const persistReports = (updatedReports) => {
         saveUserReports(updatedReports);
         setUserReports(updatedReports);
     };
 
+    // Menambahkan atau mengedit laporan
     const handleSubmitReport = async (payload) => {
         try {
             const foto = await fileToDataUrl(payload.foto);
@@ -267,6 +243,7 @@ export default function UserDashboard() {
         }
     };
 
+    // Mengedit laporan
     const handleEditReport = (report) => {
         if (!isReportEditable(report)) {
             window.alert(
@@ -280,6 +257,7 @@ export default function UserDashboard() {
         setActiveTab("laporan");
     };
 
+    // Menghapus laporan
     const handleDeleteReport = (reportId) => {
         const report = userReports.find(
             (item) => item.id === reportId
@@ -303,6 +281,7 @@ export default function UserDashboard() {
         );
     };
 
+    // Filter katalog
     const filteredReports = activeReports.filter((item) => {
         const keyword = searchQuery.trim().toLowerCase();
 
@@ -331,6 +310,14 @@ export default function UserDashboard() {
         );
     });
 
+    // Dipakai sidebar dan footer agar perilaku navigasinya sama
+    const handleNavigate = (tab) => {
+        setActiveTab(tab);
+        setSelectedItem(null);
+        mainRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    // Mengatur ulang filter
     const resetFilters = () => {
         setSearchQuery("");
         setFilterJenis("Semua");
@@ -348,6 +335,7 @@ export default function UserDashboard() {
         (item) => item.jenis === "Penemuan"
     ).length;
 
+    // Menampilkan halaman sesuai menu aktif
     const renderMainContent = () => {
         if (selectedItem) {
             return (
@@ -394,6 +382,18 @@ export default function UserDashboard() {
                         barang yang ditemukan di lingkungan kampus.
                     </p>
                 </div>
+
+                {loading && (
+                    <p style={{ color: "#64748B" }}>
+                        Memuat data laporan...
+                    </p>
+                )}
+
+                {error && (
+                    <p style={{ color: "#DC2626" }}>
+                        {error}
+                    </p>
+                )}
 
                 {/* PANEL PENCARIAN DAN FILTER */}
                 <div
@@ -446,7 +446,9 @@ export default function UserDashboard() {
                                 type="text"
                                 placeholder="Cari nama barang, deskripsi, atau lokasi..."
                                 value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
+                                onChange={(e) =>
+                                    setSearchQuery(e.target.value)
+                                }
                             />
                         </div>
                     </div>
@@ -630,7 +632,7 @@ export default function UserDashboard() {
                         marginBottom: "24px",
                     }}
                 >
-                    {filteredReports.length > 0 ? (
+                    {!loading && !error && filteredReports.length > 0 ? (
                         filteredReports.map((item) => {
                             const isKehilangan =
                                 item.jenis === "Kehilangan";
@@ -657,15 +659,17 @@ export default function UserDashboard() {
                                             overflow: "hidden",
                                         }}
                                     >
-                                        <img
-                                            src={item.foto}
-                                            alt={item.namaBarang}
-                                            style={{
-                                                width: "100%",
-                                                height: "100%",
-                                                objectFit: "cover",
-                                            }}
-                                        />
+                                        {item.foto && (
+                                            <img
+                                                src={item.foto}
+                                                alt={item.namaBarang}
+                                                style={{
+                                                    width: "100%",
+                                                    height: "100%",
+                                                    objectFit: "cover",
+                                                }}
+                                            />
+                                        )}
 
                                         <span
                                             style={{
@@ -757,40 +761,43 @@ export default function UserDashboard() {
                             );
                         })
                     ) : (
-                        <div
-                            style={{
-                                gridColumn: "1 / -1",
-                                textAlign: "center",
-                                padding: "50px 20px",
-                                backgroundColor: "#FFFFFF",
-                                borderRadius: "12px",
-                                border: "1px solid #E5E7EB",
-                                color: "#6B7280",
-                            }}
-                        >
+                        !loading &&
+                        !error && (
                             <div
                                 style={{
-                                    fontSize: "35px",
-                                    marginBottom: "10px",
+                                    gridColumn: "1 / -1",
+                                    textAlign: "center",
+                                    padding: "50px 20px",
+                                    backgroundColor: "#FFFFFF",
+                                    borderRadius: "12px",
+                                    border: "1px solid #E5E7EB",
+                                    color: "#6B7280",
                                 }}
                             >
-                                🔍
+                                <div
+                                    style={{
+                                        fontSize: "35px",
+                                        marginBottom: "10px",
+                                    }}
+                                >
+                                    🔍
+                                </div>
+
+                                <h3
+                                    style={{
+                                        margin: "0 0 6px",
+                                        color: "#374151",
+                                        fontSize: "16px",
+                                    }}
+                                >
+                                    Barang tidak ditemukan
+                                </h3>
+
+                                <p style={{ margin: 0, fontSize: "13px" }}>
+                                    Coba ubah kata kunci atau filter pencarian.
+                                </p>
                             </div>
-
-                            <h3
-                                style={{
-                                    margin: "0 0 6px",
-                                    color: "#374151",
-                                    fontSize: "16px",
-                                }}
-                            >
-                                Barang tidak ditemukan
-                            </h3>
-
-                            <p style={{ margin: 0, fontSize: "13px" }}>
-                                Coba ubah kata kunci atau filter pencarian.
-                            </p>
-                        </div>
+                        )
                     )}
                 </div>
             </>
@@ -813,13 +820,11 @@ export default function UserDashboard() {
                 onToggle={() =>
                     setSidebarCollapsed((prev) => !prev)
                 }
-                setActiveTab={(tab) => {
-                    setActiveTab(tab);
-                    setSelectedItem(null);
-                }}
+                setActiveTab={handleNavigate}
             />
 
             <main
+                ref={mainRef}
                 className="dashboard-main"
                 style={{
                     flex: 1,
@@ -841,6 +846,8 @@ export default function UserDashboard() {
                 >
                     {renderMainContent()}
                 </div>
+
+                <UserFooter onNavigate={handleNavigate} />
             </main>
         </div>
     );
