@@ -1,130 +1,300 @@
-
 /**
  * File: UserDashboard.jsx
- * Fungsi: Menampilkan katalog barang hilang dan temuan dari database MySQL, form laporan, serta riwayat laporan pengguna.
+ * Fungsi: Menampilkan dashboard pengguna, katalog barang, serta riwayat laporan.
  * Pembuat: Tim PBLIF03_MA03 (Jesina Holyblesty Simatupang dan Vivian Sarah Diva Alisianoi)
  */
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import UserSidebar from "../components/UserSidebar";
 import UserNavbar from "../components/UserNavbar";
-import ItemDetail from "../components/ItemDetail";
 import ReportForm from "../components/ReportForm";
-import UserFooter from "../components/UserFooter";
+import ItemDetail from "../components/ItemDetail";
 import RiwayatLaporan from "../components/RiwayatLaporan";
+import UserFooter from "../components/UserFooter";
 import "../App.css";
 
-// URL API backend
 const API_URL = "http://localhost:5000/api/laporan";
+const REPORTS_STORAGE_KEY = "lost_found_user_reports";
+
+const KATEGORI_OPTIONS = [
+    "Dompet",
+    "Botol Minum",
+    "Kunci",
+    "Elektronik",
+    "Pakaian",
+    "Aksesoris",
+];
+
+const LOKASI_OPTIONS = [
+    "Kantin",
+    "Mushola",
+    "Parkiran",
+    "Gedung Utama",
+    "Gedung TA",
+    "Smoking Area",
+    "Gedung Techno",
+];
+
+// Mengambil laporan sementara dari localStorage
+const loadUserReports = () => {
+    try {
+        const savedReports = localStorage.getItem(REPORTS_STORAGE_KEY);
+        const parsedReports = savedReports ? JSON.parse(savedReports) : [];
+
+        return Array.isArray(parsedReports) ? parsedReports : [];
+    } catch {
+        return [];
+    }
+};
+
+// Menyimpan laporan sementara ke localStorage
+const saveUserReports = (reports) => {
+    try {
+        localStorage.setItem(
+            REPORTS_STORAGE_KEY,
+            JSON.stringify(reports)
+        );
+    } catch {
+        throw new Error("Penyimpanan browser penuh atau tidak tersedia.");
+    }
+};
+
+// Mengubah foto menjadi Data URL
+const fileToDataUrl = (file) => {
+    if (!(file instanceof File)) {
+        return Promise.resolve(file || "");
+    }
+
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error("Foto gagal dibaca."));
+
+        reader.readAsDataURL(file);
+    });
+};
+
+// Menyesuaikan jenis laporan
+const getReportType = (report) => {
+    const type = String(
+        report?.jenisLaporan || report?.jenis || ""
+    ).toLowerCase();
+
+    if (type === "hilang" || type === "kehilangan") {
+        return "Kehilangan";
+    }
+
+    if (type === "temuan" || type === "penemuan") {
+        return "Penemuan";
+    }
+
+    return "";
+};
+
+// Memeriksa apakah laporan masih dapat diedit
+const isReportEditable = (report) => {
+    if (!report || report.status === "Dikembalikan") {
+        return false;
+    }
+
+    const jenis = getReportType(report);
+
+    if (jenis === "Kehilangan") {
+        return true;
+    }
+
+    return (
+        jenis === "Penemuan" &&
+        report.status === "Menunggu Penerimaan Barang"
+    );
+};
 
 export default function UserDashboard() {
     const [activeTab, setActiveTab] = useState("dashboard");
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
     const [selectedItem, setSelectedItem] = useState(null);
-
-    const [katalog, setKatalog] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [loadError, setLoadError] = useState("");
-
-    // Menyimpan laporan pengguna di localStorage
-    const [laporanPengguna, setLaporanPengguna] = useState(() => {
-        try {
-            return JSON.parse(
-                localStorage.getItem("laporanPengguna")
-            ) || [];
-        } catch {
-            return [];
-        }
-    });
-
+    const [userReports, setUserReports] = useState(loadUserReports);
+    const [editingReport, setEditingReport] = useState(null);
     const mainRef = useRef(null);
 
+    // State data API
+    const [apiReports, setApiReports] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+
+    // State pencarian dan filter
     const [searchQuery, setSearchQuery] = useState("");
     const [filterJenis, setFilterJenis] = useState("Semua");
     const [filterKategori, setFilterKategori] = useState("");
     const [filterLokasi, setFilterLokasi] = useState("");
 
-    // Mengambil data laporan dari database melalui backend.
-    const muatData = useCallback(async () => {
-        setLoading(true);
-        setLoadError("");
+    // Mengambil data laporan dari database melalui API
+    useEffect(() => {
+        const fetchReports = async () => {
+            try {
+                const response = await fetch(API_URL);
 
-        try {
-            const response = await fetch(API_URL);
+                if (!response.ok) {
+                    throw new Error("Gagal mengambil data laporan.");
+                }
 
-            if (!response.ok) {
-                throw new Error(
-                    `Permintaan gagal (HTTP ${response.status})`
-                );
+                const data = await response.json();
+                setApiReports(Array.isArray(data) ? data : []);
+                setError("");
+            } catch (err) {
+                setError(err.message || "Tidak dapat terhubung ke server.");
+            } finally {
+                setLoading(false);
             }
+        };
 
-            const data = await response.json();
-
-            if (!Array.isArray(data)) {
-                throw new Error("Format respons API tidak sesuai.");
-            }
-
-            // Menyesuaikan nama kolom SQL dengan kebutuhan React.
-            const dataKatalog = data.map((report) => ({
-                ...report,
-                jenis:
-                    report.jenis_laporan === "hilang"
-                        ? "Kehilangan"
-                        : "Penemuan",
-                jenisLaporan: report.jenis_laporan,
-                namaBarang: report.nama_barang,
-                merekModel: report.merek_model,
-                tanggalKejadian: report.tanggal_kejadian,
-                waktuKejadian: report.waktu_kejadian,
-                detailLokasi: report.detail_lokasi,
-                foto: report.foto_path,
-                tanggal: report.tanggal_kejadian,
-                deskripsi: [
-                    report.merek_model,
-                    report.warna,
-                    report.deskripsi,
-                ]
-                    .filter(Boolean)
-                    .join(" • "),
-            }));
-
-            setKatalog(dataKatalog);
-        } catch (error) {
-            setLoadError(
-                error.message || "Data gagal dimuat dari server."
-            );
-        } finally {
-            setLoading(false);
-        }
+        fetchReports();
     }, []);
 
-    // Memuat data saat dashboard pertama kali dibuka.
-    useEffect(() => {
-        muatData();
-    }, [muatData]);
+    // Menyesuaikan format laporan localStorage
+    const reportsForDisplay = userReports.map((report) => ({
+        ...report,
+        jenis: getReportType(report),
+        tanggal: report.tanggalKejadian || report.tanggal,
+        deskripsi: [
+            report.merekModel,
+            report.warna,
+            report.deskripsi,
+            report.kronologi,
+        ]
+            .filter(Boolean)
+            .join(" • "),
+    }));
 
-    // Menyaring katalog berdasarkan pencarian dan filter.
-    const filteredReports = katalog.filter((item) => {
+    // Riwayat sementara masih menggunakan localStorage
+    const historyReports = reportsForDisplay;
+
+    // Mengubah format data API agar sesuai dengan tampilan katalog
+    const activeReports = apiReports
+        .map((report) => ({
+            ...report,
+            namaBarang: report.nama_barang,
+            jenis: getReportType({
+                jenisLaporan: report.jenis_laporan,
+            }),
+            kategori: report.kategori,
+            lokasi: report.lokasi,
+            tanggal: report.tanggal_kejadian,
+            foto: report.foto,
+            deskripsi: [
+                report.merek_model,
+                report.warna,
+                report.deskripsi,
+                report.kronologi,
+            ]
+                .filter(Boolean)
+                .join(" • "),
+        }))
+        .filter((item) => item.status === "Dipublikasikan");
+
+    // Menyimpan perubahan laporan sementara
+    const persistReports = (updatedReports) => {
+        saveUserReports(updatedReports);
+        setUserReports(updatedReports);
+    };
+
+    // Menambahkan atau mengedit laporan
+    const handleSubmitReport = async (payload) => {
+        try {
+            const foto = await fileToDataUrl(payload.foto);
+
+            if (editingReport) {
+                const currentReport = userReports.find(
+                    (item) => item.id === editingReport.id
+                );
+
+                if (!currentReport || !isReportEditable(currentReport)) {
+                    setEditingReport(null);
+                    setActiveTab("riwayat-laporan");
+
+                    window.alert(
+                        "Laporan ini sudah tidak dapat diedit karena statusnya telah berubah."
+                    );
+
+                    return;
+                }
+            }
+
+            const report = {
+                ...payload,
+                foto,
+                id: editingReport?.id || Date.now(),
+                dibuatPada:
+                    editingReport?.dibuatPada || new Date().toISOString(),
+            };
+
+            const updatedReports = editingReport
+                ? userReports.map((item) =>
+                    item.id === editingReport.id ? report : item
+                )
+                : [report, ...userReports];
+
+            persistReports(updatedReports);
+            setEditingReport(null);
+            setActiveTab("riwayat-laporan");
+        } catch (error) {
+            window.alert(error.message || "Laporan gagal disimpan.");
+        }
+    };
+
+    // Mengedit laporan
+    const handleEditReport = (report) => {
+        if (!isReportEditable(report)) {
+            window.alert(
+                "Laporan ini tidak dapat diedit karena statusnya sudah tidak memenuhi ketentuan."
+            );
+            return;
+        }
+
+        setEditingReport(report);
+        setSelectedItem(null);
+        setActiveTab("laporan");
+    };
+
+    // Menghapus laporan
+    const handleDeleteReport = (reportId) => {
+        const report = userReports.find(
+            (item) => item.id === reportId
+        );
+
+        if (!isReportEditable(report)) {
+            window.alert(
+                "Laporan ini tidak dapat dihapus karena statusnya sudah tidak memenuhi ketentuan."
+            );
+            return;
+        }
+
+        const confirmed = window.confirm(
+            "Yakin ingin menghapus laporan ini? Tindakan ini tidak dapat dibatalkan."
+        );
+
+        if (!confirmed) return;
+
+        persistReports(
+            userReports.filter((item) => item.id !== reportId)
+        );
+    };
+
+    // Filter katalog
+    const filteredReports = activeReports.filter((item) => {
         const keyword = searchQuery.trim().toLowerCase();
 
         const matchesSearch =
-            String(item.namaBarang || "")
-                .toLowerCase()
-                .includes(keyword) ||
-            String(item.deskripsi || "")
-                .toLowerCase()
-                .includes(keyword) ||
-            String(item.lokasi || "")
-                .toLowerCase()
-                .includes(keyword);
+            String(item.namaBarang || "").toLowerCase().includes(keyword) ||
+            String(item.deskripsi || "").toLowerCase().includes(keyword) ||
+            String(item.lokasi || "").toLowerCase().includes(keyword);
 
         const matchesJenis =
-            filterJenis === "Semua" ||
-            item.jenis === filterJenis;
+            filterJenis === "Semua" || item.jenis === filterJenis;
 
         const matchesKategori =
-            filterKategori === "" ||
-            item.kategori === filterKategori;
+            filterKategori === "" || item.kategori === filterKategori;
 
         const matchesLokasi =
             filterLokasi === "" ||
@@ -140,18 +310,14 @@ export default function UserDashboard() {
         );
     });
 
-    // Navigasi sidebar dan footer.
+    // Dipakai sidebar dan footer agar perilaku navigasinya sama
     const handleNavigate = (tab) => {
         setActiveTab(tab);
         setSelectedItem(null);
-
-        mainRef.current?.scrollTo({
-            top: 0,
-            behavior: "smooth",
-        });
+        mainRef.current?.scrollTo({ top: 0, behavior: "smooth" });
     };
 
-    // Menghapus semua filter pencarian.
+    // Mengatur ulang filter
     const resetFilters = () => {
         setSearchQuery("");
         setFilterJenis("Semua");
@@ -159,66 +325,17 @@ export default function UserDashboard() {
         setFilterLokasi("");
     };
 
-    // Menghitung jumlah laporan pada katalog.
-    const jumlahSemua = katalog.length;
+    const jumlahSemua = activeReports.length;
 
-    const jumlahKehilangan = katalog.filter(
+    const jumlahKehilangan = activeReports.filter(
         (item) => item.jenis === "Kehilangan"
     ).length;
 
-    const jumlahPenemuan = katalog.filter(
+    const jumlahPenemuan = activeReports.filter(
         (item) => item.jenis === "Penemuan"
     ).length;
 
-    // Menyimpan laporan baru dari form.
-    const handleSubmitReport = async (payload) => {
-        const laporanBaru = {
-            ...payload,
-            id: Date.now(),
-            jenis:
-                payload.jenisLaporan === "hilang"
-                    ? "Kehilangan"
-                    : "Penemuan",
-            status:
-                payload.jenisLaporan === "hilang"
-                    ? "Dipublikasikan"
-                    : "Menunggu Penerimaan Barang",
-            tanggalKejadian:
-                payload.tanggalKejadian || payload.tanggal,
-            tanggal:
-                payload.tanggalKejadian || payload.tanggal,
-        };
-
-        const dataLaporan = [
-            laporanBaru,
-            ...laporanPengguna,
-        ];
-
-        setLaporanPengguna(dataLaporan);
-
-        localStorage.setItem(
-            "laporanPengguna",
-            JSON.stringify(dataLaporan)
-        );
-
-        handleNavigate("riwayat-laporan");
-    };
-
-    // Menghapus laporan dari riwayat.
-    const handleDeleteReport = (id) => {
-        const dataLaporan = laporanPengguna.filter(
-            (item) => item.id !== id
-        );
-
-        setLaporanPengguna(dataLaporan);
-
-        localStorage.setItem(
-            "laporanPengguna",
-            JSON.stringify(dataLaporan)
-        );
-    };
-
-    // Menampilkan detail barang yang dipilih.
+    // Menampilkan halaman sesuai menu aktif
     const renderMainContent = () => {
         if (selectedItem) {
             return (
@@ -229,23 +346,25 @@ export default function UserDashboard() {
             );
         }
 
-        // Menampilkan form laporan.
         if (activeTab === "laporan") {
             return (
                 <ReportForm
+                    key={editingReport?.id || "new-report"}
+                    initialReport={editingReport}
                     onSubmitReport={handleSubmitReport}
+                    onCancelEdit={() => {
+                        setEditingReport(null);
+                        setActiveTab("riwayat-laporan");
+                    }}
                 />
             );
         }
 
-        // Menampilkan riwayat laporan pengguna.
         if (activeTab === "riwayat-laporan") {
             return (
                 <RiwayatLaporan
-                    reports={laporanPengguna}
-                    onEdit={(item) => {
-                        console.log("Edit laporan:", item);
-                    }}
+                    reports={historyReports}
+                    onEdit={handleEditReport}
                     onDelete={handleDeleteReport}
                 />
             );
@@ -264,59 +383,19 @@ export default function UserDashboard() {
                     </p>
                 </div>
 
-                {/* Pesan error jika data gagal diambil */}
-                {loadError && (
-                    <div
-                        role="alert"
-                        style={{
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "space-between",
-                            gap: "12px",
-                            flexWrap: "wrap",
-                            backgroundColor: "#FEF2F2",
-                            border: "1px solid #FECACA",
-                            color: "#B91C1C",
-                            borderRadius: "10px",
-                            padding: "12px 16px",
-                            marginBottom: "20px",
-                            fontSize: "13px",
-                        }}
-                    >
-                        <span>⚠️ {loadError}</span>
-
-                        <button
-                            type="button"
-                            onClick={muatData}
-                            style={{
-                                padding: "6px 12px",
-                                borderRadius: "7px",
-                                border: "1px solid #FCA5A5",
-                                backgroundColor: "#FFFFFF",
-                                color: "#B91C1C",
-                                fontWeight: "600",
-                                cursor: "pointer",
-                            }}
-                        >
-                            Coba lagi
-                        </button>
-                    </div>
-                )}
-
-                {/* Status loading */}
                 {loading && (
-                    <p
-                        style={{
-                            margin: "0 0 20px",
-                            fontSize: "13px",
-                            color: "#6B7280",
-                        }}
-                    >
-                        Memuat data dari database...
+                    <p style={{ color: "#64748B" }}>
+                        Memuat data laporan...
                     </p>
                 )}
 
-                {/* Panel pencarian dan filter */}
+                {error && (
+                    <p style={{ color: "#DC2626" }}>
+                        {error}
+                    </p>
+                )}
+
+                {/* PANEL PENCARIAN DAN FILTER */}
                 <div
                     style={{
                         backgroundColor: "#FFFFFF",
@@ -383,7 +462,15 @@ export default function UserDashboard() {
                         }}
                     >
                         <div>
-                            <label style={labelStyle}>
+                            <label
+                                style={{
+                                    display: "block",
+                                    fontSize: "13px",
+                                    fontWeight: "600",
+                                    color: "#374151",
+                                    marginBottom: "7px",
+                                }}
+                            >
                                 Kategori
                             </label>
 
@@ -395,19 +482,8 @@ export default function UserDashboard() {
                                 style={selectStyle}
                             >
                                 <option value="">Semua Kategori</option>
-
-                                {[
-                                    "Elektronik",
-                                    "Dokumen dan Identitas",
-                                    "Aksesori",
-                                    "Barang Pribadi",
-                                    "Kunci",
-                                    "Lainnya",
-                                ].map((kategori) => (
-                                    <option
-                                        key={kategori}
-                                        value={kategori}
-                                    >
+                                {KATEGORI_OPTIONS.map((kategori) => (
+                                    <option key={kategori} value={kategori}>
                                         {kategori}
                                     </option>
                                 ))}
@@ -415,7 +491,15 @@ export default function UserDashboard() {
                         </div>
 
                         <div>
-                            <label style={labelStyle}>
+                            <label
+                                style={{
+                                    display: "block",
+                                    fontSize: "13px",
+                                    fontWeight: "600",
+                                    color: "#374151",
+                                    marginBottom: "7px",
+                                }}
+                            >
                                 Area Lokasi
                             </label>
 
@@ -427,20 +511,8 @@ export default function UserDashboard() {
                                 style={selectStyle}
                             >
                                 <option value="">Semua Area Lokasi</option>
-
-                                {[
-                                    "Kantin",
-                                    "Mushola",
-                                    "Parkiran",
-                                    "Gedung Utama",
-                                    "Gedung TA",
-                                    "Smoking Area",
-                                    "Gedung Techno",
-                                ].map((lokasi) => (
-                                    <option
-                                        key={lokasi}
-                                        value={lokasi}
-                                    >
+                                {LOKASI_OPTIONS.map((lokasi) => (
+                                    <option key={lokasi} value={lokasi}>
                                         {lokasi}
                                     </option>
                                 ))}
@@ -467,7 +539,7 @@ export default function UserDashboard() {
                     </div>
                 </div>
 
-                {/* Tab jenis laporan */}
+                {/* TAB JENIS LAPORAN */}
                 <div
                     style={{
                         backgroundColor: "#FFFFFF",
@@ -501,9 +573,7 @@ export default function UserDashboard() {
                         ].map((tab) => (
                             <button
                                 key={tab.value}
-                                onClick={() =>
-                                    setFilterJenis(tab.value)
-                                }
+                                onClick={() => setFilterJenis(tab.value)}
                                 style={{
                                     padding: "12px 4px",
                                     border: "none",
@@ -529,7 +599,6 @@ export default function UserDashboard() {
                     </div>
                 </div>
 
-                {/* Jumlah barang ditampilkan */}
                 <div
                     style={{
                         display: "flex",
@@ -553,7 +622,7 @@ export default function UserDashboard() {
                     </p>
                 </div>
 
-                {/* Katalog barang dari database */}
+                {/* KATALOG BARANG AKTIF */}
                 <div
                     style={{
                         display: "grid",
@@ -563,7 +632,7 @@ export default function UserDashboard() {
                         marginBottom: "24px",
                     }}
                 >
-                    {loading ? null : filteredReports.length > 0 ? (
+                    {!loading && !error && filteredReports.length > 0 ? (
                         filteredReports.map((item) => {
                             const isKehilangan =
                                 item.jenis === "Kehilangan";
@@ -582,7 +651,6 @@ export default function UserDashboard() {
                                         flexDirection: "column",
                                     }}
                                 >
-                                    {/* Foto barang */}
                                     <div
                                         style={{
                                             position: "relative",
@@ -591,7 +659,7 @@ export default function UserDashboard() {
                                             overflow: "hidden",
                                         }}
                                     >
-                                        {item.foto ? (
+                                        {item.foto && (
                                             <img
                                                 src={item.foto}
                                                 alt={item.namaBarang}
@@ -601,23 +669,8 @@ export default function UserDashboard() {
                                                     objectFit: "cover",
                                                 }}
                                             />
-                                        ) : (
-                                            <div
-                                                aria-hidden="true"
-                                                style={{
-                                                    height: "100%",
-                                                    display: "flex",
-                                                    alignItems: "center",
-                                                    justifyContent: "center",
-                                                    fontSize: "40px",
-                                                    color: "#9CA3AF",
-                                                }}
-                                            >
-                                                📦
-                                            </div>
                                         )}
 
-                                        {/* Label jenis laporan */}
                                         <span
                                             style={{
                                                 position: "absolute",
@@ -639,7 +692,6 @@ export default function UserDashboard() {
                                         </span>
                                     </div>
 
-                                    {/* Informasi barang */}
                                     <div
                                         style={{
                                             padding: "16px",
@@ -651,7 +703,7 @@ export default function UserDashboard() {
                                                 fontSize: "16px",
                                                 fontWeight: "700",
                                                 color: "#1F2937",
-                                                margin: "0 0 8px",
+                                                margin: "0 0 8px 0",
                                             }}
                                         >
                                             {item.namaBarang}
@@ -685,12 +737,7 @@ export default function UserDashboard() {
                                         </p>
                                     </div>
 
-                                    {/* Tombol detail */}
-                                    <div
-                                        style={{
-                                            padding: "0 16px 16px",
-                                        }}
-                                    >
+                                    <div style={{ padding: "0 16px 16px" }}>
                                         <button
                                             onClick={() =>
                                                 setSelectedItem(item)
@@ -714,45 +761,43 @@ export default function UserDashboard() {
                             );
                         })
                     ) : (
-                        <div
-                            style={{
-                                gridColumn: "1 / -1",
-                                textAlign: "center",
-                                padding: "50px 20px",
-                                backgroundColor: "#FFFFFF",
-                                borderRadius: "12px",
-                                border: "1px solid #E5E7EB",
-                                color: "#6B7280",
-                            }}
-                        >
+                        !loading &&
+                        !error && (
                             <div
                                 style={{
-                                    fontSize: "35px",
-                                    marginBottom: "10px",
+                                    gridColumn: "1 / -1",
+                                    textAlign: "center",
+                                    padding: "50px 20px",
+                                    backgroundColor: "#FFFFFF",
+                                    borderRadius: "12px",
+                                    border: "1px solid #E5E7EB",
+                                    color: "#6B7280",
                                 }}
                             >
-                                🔍
+                                <div
+                                    style={{
+                                        fontSize: "35px",
+                                        marginBottom: "10px",
+                                    }}
+                                >
+                                    🔍
+                                </div>
+
+                                <h3
+                                    style={{
+                                        margin: "0 0 6px",
+                                        color: "#374151",
+                                        fontSize: "16px",
+                                    }}
+                                >
+                                    Barang tidak ditemukan
+                                </h3>
+
+                                <p style={{ margin: 0, fontSize: "13px" }}>
+                                    Coba ubah kata kunci atau filter pencarian.
+                                </p>
                             </div>
-
-                            <h3
-                                style={{
-                                    margin: "0 0 6px",
-                                    color: "#374151",
-                                    fontSize: "16px",
-                                }}
-                            >
-                                Barang tidak ditemukan
-                            </h3>
-
-                            <p
-                                style={{
-                                    margin: 0,
-                                    fontSize: "13px",
-                                }}
-                            >
-                                Coba ubah kata kunci atau filter pencarian.
-                            </p>
-                        </div>
+                        )
                     )}
                 </div>
             </>
@@ -808,16 +853,6 @@ export default function UserDashboard() {
     );
 }
 
-// Style label filter
-const labelStyle = {
-    display: "block",
-    fontSize: "13px",
-    fontWeight: "600",
-    color: "#374151",
-    marginBottom: "7px",
-};
-
-// Style select filter
 const selectStyle = {
     width: "100%",
     padding: "10px 12px",
@@ -829,7 +864,6 @@ const selectStyle = {
     outline: "none",
 };
 
-// Style informasi barang
 const metaStyle = {
     fontSize: "12px",
     color: "#6B7280",
