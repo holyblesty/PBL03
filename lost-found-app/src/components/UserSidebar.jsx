@@ -7,7 +7,7 @@
 import React, { useState } from 'react';
 
 // Terima activeTab dan setActiveTab sebagai props dari parent component
-export default function UserSidebar({ activeTab, setActiveTab, collapsed = false, onToggle }) {
+export default function UserSidebar({ activeTab, setActiveTab, collapsed = false, onToggle, onLogout }) {
     const [hoveredMenu, setHoveredMenu] = useState(null);
 
     // List menu disesuaikan untuk kebutuhan Pengguna Kampus
@@ -56,6 +56,49 @@ export default function UserSidebar({ activeTab, setActiveTab, collapsed = false
         accentLine: '#F59E0B',
     };
 
+    // Menampilkan satu tombol menu, dipakai oleh menu utama dan menu akun
+    const renderMenuItem = (item) => {
+        // Menggunakan activeTab dari props parent
+        const isActive = activeTab === item.id;
+        const isHovered = hoveredMenu === item.id;
+        const currentIconColor = isActive ? COLORS.textActive : (isHovered ? '#FFFFFF' : COLORS.textNormal);
+
+        return (
+            <button
+                key={item.id}
+                title={collapsed ? item.name : undefined}
+                aria-label={item.name}
+                aria-current={isActive ? 'page' : undefined}
+                onClick={() => setActiveTab(item.id)} // Mengubah state di parent
+                onMouseEnter={() => setHoveredMenu(item.id)}
+                onMouseLeave={() => setHoveredMenu(null)}
+                style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: collapsed ? 'center' : 'flex-start',
+                    gap: collapsed ? '0' : '0.75rem',
+                    fontSize: '0.9375rem',
+                    fontWeight: isActive ? '700' : '600',
+                    color: currentIconColor,
+                    background: 'none',
+                    border: 'none',
+                    width: '100%',
+                    textAlign: 'left',
+                    cursor: 'pointer',
+                    padding: collapsed ? '0.875rem 0' : '0.875rem 1rem',
+                    borderRadius: '0.5rem',
+                    backgroundColor: isActive ? COLORS.bgActive : (isHovered ? '#1F2937' : 'transparent'),
+                    borderLeft: isActive ? `0.3125rem solid ${COLORS.accentLine}` : '0.3125rem solid transparent',
+                    transition: 'all 0.15s ease-in-out',
+                    paddingLeft: collapsed ? '0' : (isActive ? '0.6875rem' : '1rem')
+                }}
+            >
+                {item.icon(currentIconColor)}
+                {!collapsed && <span style={{ whiteSpace: 'nowrap' }}>{item.name}</span>}
+            </button>
+        );
+    };
+
     return (
         <aside style={{
             width: collapsed ? '4.75rem' : '16.875rem',
@@ -67,6 +110,8 @@ export default function UserSidebar({ activeTab, setActiveTab, collapsed = false
             color: '#FFFFFF',
             padding: collapsed ? '1.5rem 0.625rem' : '1.5rem 1rem',
             height: '100vh',
+            display: 'flex',
+            flexDirection: 'column',
             boxSizing: 'border-box',
             fontFamily: 'system-ui, -apple-system, sans-serif',
             boxShadow: '0.25rem 0rem 0.625rem rgba(0,0,0,0.3)'
@@ -127,47 +172,46 @@ export default function UserSidebar({ activeTab, setActiveTab, collapsed = false
 
             {/* Navigasi Menu */}
             <nav style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                {MENU_ITEMS.map((item) => {
-                    // Menggunakan activeTab dari props parent
-                    const isActive = activeTab === item.id;
-                    const isHovered = hoveredMenu === item.id;
-                    const currentIconColor = isActive ? COLORS.textActive : (isHovered ? '#FFFFFF' : COLORS.textNormal);
-
-                    return (
-                        <button
-                            key={item.id}
-                            title={collapsed ? item.name : undefined}
-                            aria-label={item.name}
-                            onClick={() => setActiveTab(item.id)} // Mengubah state di parent
-                            onMouseEnter={() => setHoveredMenu(item.id)}
-                            onMouseLeave={() => setHoveredMenu(null)}
-                            style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: collapsed ? 'center' : 'flex-start',
-                                gap: collapsed ? '0' : '0.75rem',
-                                fontSize: '0.9375rem',
-                                fontWeight: isActive ? '700' : '600',
-                                color: currentIconColor,
-                                background: 'none',
-                                border: 'none',
-                                width: '100%',
-                                textAlign: 'left',
-                                cursor: 'pointer',
-                                padding: collapsed ? '0.875rem 0' : '0.875rem 1rem',
-                                borderRadius: '0.5rem',
-                                backgroundColor: isActive ? COLORS.bgActive : (isHovered ? '#1F2937' : 'transparent'),
-                                borderLeft: isActive ? `0.3125rem solid ${COLORS.accentLine}` : '0.3125rem solid transparent',
-                                transition: 'all 0.15s ease-in-out',
-                                paddingLeft: collapsed ? '0' : (isActive ? '0.6875rem' : '1rem')
-                            }}
-                        >
-                            {item.icon(currentIconColor)}
-                            {!collapsed && <span style={{ whiteSpace: 'nowrap' }}>{item.name}</span>}
-                        </button>
-                    );
-                })}
+                {MENU_ITEMS.map(renderMenuItem)}
             </nav>
+
+            {/* Tombol Logout di bagian bawah sidebar */}
+            <div style={{ marginTop: 'auto', paddingTop: '1rem', borderTop: '0.0625rem solid #374151' }}>
+                <button
+                    type="button"
+                    title={collapsed ? 'Logout' : undefined}
+                    aria-label="Logout"
+                    onClick={onLogout}
+                    onMouseEnter={() => setHoveredMenu('logout')}
+                    onMouseLeave={() => setHoveredMenu(null)}
+                    style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: collapsed ? 'center' : 'flex-start',
+                        gap: collapsed ? '0' : '0.75rem',
+                        fontSize: '0.9375rem',
+                        fontWeight: '600',
+                        color: hoveredMenu === 'logout' ? '#FCA5A5' : '#E2E8F0',
+                        background: 'none',
+                        border: 'none',
+                        width: '100%',
+                        textAlign: 'left',
+                        cursor: 'pointer',
+                        padding: collapsed ? '0.875rem 0' : '0.875rem 1rem',
+                        borderRadius: '0.5rem',
+                        backgroundColor: hoveredMenu === 'logout' ? '#1F2937' : 'transparent',
+                        borderLeft: '0.3125rem solid transparent',
+                        transition: 'all 0.15s ease-in-out'
+                    }}
+                >
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                        <polyline points="16 17 21 12 16 7" />
+                        <line x1="21" y1="12" x2="9" y2="12" />
+                    </svg>
+                    {!collapsed && <span style={{ whiteSpace: 'nowrap' }}>Logout</span>}
+                </button>
+            </div>
         </aside>
     );
 }
