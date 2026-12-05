@@ -1,4 +1,3 @@
-
 /**
  * File: UserDashboard.jsx
  * Fungsi: Menampilkan dashboard pengguna, katalog barang, serta riwayat laporan.
@@ -27,12 +26,12 @@ const PASSWORD_API_URL = "http://localhost:5000/api/pengguna/kata-sandi";
 const REPORTS_STORAGE_KEY = "lost_found_user_reports";
 
 const KATEGORI_OPTIONS = [
-    "Dompet",
-    "Botol Minum",
-    "Kunci",
     "Elektronik",
-    "Pakaian",
-    "Aksesoris",
+    "Dokumen dan Identitas",
+    "Aksesori",
+    "Barang Pribadi",
+    "Kunci",
+    "Lainnya",
 ];
 
 const LOKASI_OPTIONS = [
@@ -84,6 +83,29 @@ const fileToDataUrl = (file) => {
     });
 };
 
+// Membaca respons API dan memastikan server mengirim JSON
+const readApiResponse = async (response) => {
+    const responseText = await response.text();
+
+    if (!responseText) {
+        return {};
+    }
+
+    try {
+        return JSON.parse(responseText);
+    } catch {
+        if (responseText.trim().startsWith("<")) {
+            throw new Error(
+                `Server mengirim halaman HTML, bukan JSON (HTTP ${response.status}). Periksa alamat API dan terminal server.`
+            );
+        }
+
+        throw new Error(
+            `Respons server tidak valid (HTTP ${response.status}).`
+        );
+    }
+};
+
 // Menyesuaikan jenis laporan
 const getReportType = (report) => {
     const type = String(
@@ -99,6 +121,43 @@ const getReportType = (report) => {
     }
 
     return "";
+};
+
+// Mengubah tanggal dan jam ke format Indonesia (WIB)
+const formatTanggalWaktu = (tanggal, waktu) => {
+    if (!tanggal) return "-";
+
+    const tanggalString = String(tanggal);
+    const tanggalCocok = tanggalString.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+
+    // Tanggal dari kolom DATE MySQL tidak perlu dikonversi zona waktu.
+    const tanggalObj = tanggalCocok
+        ? new Date(
+              Date.UTC(
+                  Number(tanggalCocok[1]),
+                  Number(tanggalCocok[2]) - 1,
+                  Number(tanggalCocok[3])
+              )
+          )
+        : new Date(tanggalString);
+
+    if (Number.isNaN(tanggalObj.getTime())) return "-";
+
+    const tanggalTampil = new Intl.DateTimeFormat("id-ID", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        timeZone: tanggalCocok ? "UTC" : "Asia/Jakarta",
+    }).format(tanggalObj);
+
+    const jamString = waktu ? String(waktu).slice(0, 5) : "";
+    const jamTampil = jamString
+        ? jamString.replace(":", ".")
+        : "";
+
+    return jamTampil
+        ? `${tanggalTampil} · ${jamTampil} WIB`
+        : tanggalTampil;
 };
 
 // Memeriksa apakah laporan masih dapat diedit
@@ -146,29 +205,46 @@ export default function UserDashboard() {
     const [filterLokasi, setFilterLokasi] = useState("");
 
     // Mengambil data laporan dari database
-    useEffect(() => {
-        const fetchReports = async () => {
-            try {
-                const response = await fetch(API_URL);
+    const fetchReports = async () => {
+        try {
+            const response = await fetch(API_URL, {
+                headers: {
+                    Accept: "application/json",
+                },
+            });
 
-                if (!response.ok) {
-                    throw new Error("Gagal mengambil data laporan.");
-                }
+            const data = await readApiResponse(response);
 
-                const data = await response.json();
-
-                setApiReports(Array.isArray(data) ? data : []);
-                setError("");
-            } catch (err) {
-                setError(
-                    err.message || "Tidak dapat terhubung ke server."
+            if (!response.ok) {
+                throw new Error(
+                    data.message || "Gagal mengambil data laporan."
                 );
-            } finally {
-                setLoading(false);
             }
-        };
 
-        fetchReports();
+            if (!Array.isArray(data)) {
+                throw new Error(
+                    "Format data laporan dari server tidak valid."
+                );
+            }
+
+            setApiReports(data);
+            setError("");
+
+            return data;
+        } catch (err) {
+            setError(
+                err.message || "Tidak dapat terhubung ke server."
+            );
+            throw err;
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchReports().catch(() => {
+            // Pesan error sudah diatur di fetchReports
+        });
     }, []);
 
     // Menyesuaikan format laporan localStorage
@@ -176,6 +252,7 @@ export default function UserDashboard() {
         ...report,
         jenis: getReportType(report),
         tanggal: report.tanggalKejadian || report.tanggal,
+        waktu: report.waktuKejadian || report.waktu,
         deskripsi: [
             report.merekModel,
             report.warna,
@@ -199,7 +276,8 @@ export default function UserDashboard() {
             kategori: report.kategori,
             lokasi: report.lokasi,
             tanggal: report.tanggal_kejadian,
-            foto: report.foto,
+            waktu: report.waktu_kejadian,
+            foto: report.foto_path,
             deskripsi: [
                 report.merek_model,
                 report.warna,
@@ -222,9 +300,10 @@ export default function UserDashboard() {
         try {
             const foto = await fileToDataUrl(payload.foto);
 
+            // Jika sedang mengedit laporan
             if (editingReport) {
                 const currentReport = userReports.find(
-                    (item) => item.id === editingReport.id
+                    (item) => String(item.id) === String(editingReport.id)
                 );
 
                 if (!currentReport || !isReportEditable(currentReport)) {
@@ -237,27 +316,127 @@ export default function UserDashboard() {
 
                     return;
                 }
+
+                // Mengirim perubahan laporan ke database menggunakan PUT
+                const response = await fetch(
+                    `${API_URL}/${editingReport.id}`,
+                    {
+                        method: "PUT",
+                        headers: {
+                            "Content-Type": "application/json",
+                            Accept: "application/json",
+                        },
+                        body: JSON.stringify({
+                            ...payload,
+                            foto,
+                        }),
+                    }
+                );
+
+                const result = await readApiResponse(response);
+
+                if (!response.ok) {
+                    throw new Error(
+                        result.message || "Laporan gagal diperbarui."
+                    );
+                }
+
+                // Memperbarui riwayat laporan di localStorage
+                const updatedReport = {
+                    ...currentReport,
+                    ...payload,
+                    foto,
+                    id: editingReport.id,
+                    status: currentReport.status,
+                    dibuatPada: currentReport.dibuatPada,
+                };
+
+                const updatedReports = userReports.map((item) =>
+                    String(item.id) === String(editingReport.id)
+                        ? updatedReport
+                        : item
+                );
+
+                persistReports(updatedReports);
+
+                // Mengambil ulang katalog dari database
+                try {
+                    await fetchReports();
+                } catch (refreshError) {
+                    console.error(
+                        "Laporan berhasil diperbarui, tetapi katalog gagal dimuat ulang:",
+                        refreshError
+                    );
+                }
+
+                setEditingReport(null);
+                setActiveTab("riwayat-laporan");
+
+                return;
             }
 
+            // Mengirim laporan baru ke database menggunakan POST
+            const response = await fetch(API_URL, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Accept: "application/json",
+                },
+                body: JSON.stringify({
+                    ...payload,
+                    foto,
+                }),
+            });
+
+            const result = await readApiResponse(response);
+
+            if (!response.ok) {
+                throw new Error(
+                    result.message || "Laporan gagal disimpan."
+                );
+            }
+
+            // Membuat data laporan untuk riwayat pengguna
             const report = {
                 ...payload,
                 foto,
-                id: editingReport?.id || Date.now(),
-                dibuatPada:
-                    editingReport?.dibuatPada || new Date().toISOString(),
+                id: result.id,
+                status: result.status,
+                jenisLaporan: result.jenis_laporan,
+                dibuatPada: new Date().toISOString(),
             };
 
-            const updatedReports = editingReport
-                ? userReports.map((item) =>
-                    item.id === editingReport.id ? report : item
-                )
-                : [report, ...userReports];
+            // Menyimpan salinan laporan untuk riwayat pengguna.
+            // Jika localStorage gagal, laporan tetap sudah tersimpan di MySQL.
+            const updatedReports = [report, ...userReports];
 
-            persistReports(updatedReports);
+            try {
+                persistReports(updatedReports);
+            } catch (storageError) {
+                setUserReports(updatedReports);
+
+                console.error(
+                    "Laporan tersimpan di database, tetapi riwayat browser gagal disimpan:",
+                    storageError
+                );
+            }
+
+            // Memperbarui katalog.
+            // Kegagalan refresh tidak membatalkan POST yang sudah berhasil.
+            try {
+                await fetchReports();
+            } catch (refreshError) {
+                console.error(
+                    "Laporan tersimpan, tetapi katalog gagal diperbarui:",
+                    refreshError
+                );
+            }
+
             setEditingReport(null);
             setActiveTab("riwayat-laporan");
         } catch (error) {
             window.alert(error.message || "Laporan gagal disimpan.");
+            throw error;
         }
     };
 
@@ -816,7 +995,10 @@ export default function UserDashboard() {
                                         </div>
 
                                         <div style={metaStyle}>
-                                            📅 {item.tanggal}
+                                            📅 {formatTanggalWaktu(
+                                                item.tanggal,
+                                                item.waktu
+                                            )}
                                         </div>
 
                                         <p
