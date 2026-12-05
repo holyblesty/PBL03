@@ -1,19 +1,71 @@
 
 /**
  * File: ItemDetail.jsx
- * Fungsi: Menampilkan informasi lengkap barang yang dipilih dari katalog publik, termasuk lokasi, deskripsi, kronologi, dan status barang.
+ * Fungsi: Menampilkan informasi lengkap barang yang dipilih dari katalog publik.
  * Pembuat: Tim PBLIF03_MA03 (Jesina Holyblesty Simatupang dan Vivian Sarah Diva Alisianoi)
  */
 
 import React from "react";
 
-// Menampilkan informasi detail barang yang dipilih dari katalog publik.
+// Mengubah tanggal ke format Indonesia
+const formatTanggal = (tanggal) => {
+    if (!tanggal) return "-";
+
+    const tanggalString = String(tanggal);
+    const cocok = tanggalString.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+
+    const tanggalObj = cocok
+        ? new Date(
+            Date.UTC(
+                Number(cocok[1]),
+                Number(cocok[2]) - 1,
+                Number(cocok[3])
+            )
+        )
+        : new Date(tanggalString);
+
+    if (Number.isNaN(tanggalObj.getTime())) return "-";
+
+    return new Intl.DateTimeFormat("id-ID", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        timeZone: cocok ? "UTC" : "Asia/Jakarta",
+    }).format(tanggalObj);
+};
+
+// Menampilkan informasi detail barang yang dipilih
 export default function ItemDetail({ item, onBack }) {
     if (!item) return null;
 
-    const jenis = String(item.jenis || item.jenisLaporan || "").toLowerCase();
+    const jenis = String(
+        item.jenis || item.jenisLaporan || item.jenis_laporan || ""
+    ).toLowerCase();
+
     const status = String(item.status || "").toLowerCase();
-    const kronologi = item.kronologi || item.kronologiKejadian || "";
+
+    const kronologi =
+        item.kronologi ||
+        item.kronologiKejadian ||
+        "";
+
+    const detailLokasi =
+        item.detailLokasi ||
+        item.detail_lokasi ||
+        "-";
+
+    const tanggal =
+        item.tanggalKejadian ||
+        item.tanggalLaporan ||
+        item.tanggal ||
+        item.tanggal_kejadian ||
+        "";
+
+    const waktu =
+        item.waktu ||
+        item.waktuKejadian ||
+        item.waktu_kejadian ||
+        "";
 
     const isKehilangan =
         jenis.includes("hilang") || jenis.includes("kehilangan");
@@ -42,6 +94,7 @@ export default function ItemDetail({ item, onBack }) {
                         <img
                             src={
                                 item.foto ||
+                                item.foto_path ||
                                 item.image ||
                                 "https://via.placeholder.com/400"
                             }
@@ -64,8 +117,11 @@ export default function ItemDetail({ item, onBack }) {
                             <span className="item-detail-category">
                                 {item.kategori || "UMUM"}
                             </span>
+
                             <h2>
-                                {item.namaBarang || "Nama barang tidak tersedia"}
+                                {item.namaBarang ||
+                                    item.nama_barang ||
+                                    "Nama barang tidak tersedia"}
                             </h2>
                         </div>
 
@@ -86,14 +142,16 @@ export default function ItemDetail({ item, onBack }) {
                             <span className="item-info-label">
                                 🚪 Ruangan / Area Spesifik
                             </span>
-                            <strong>{item.ruangan || "-"}</strong>
+                            <strong>
+                                {item.ruangan || "-"}
+                            </strong>
                         </div>
 
                         <div className="item-info-item">
                             <span className="item-info-label">
                                 📌 Detail Lokasi
                             </span>
-                            <strong>{item.detailLokasi || "-"}</strong>
+                            <strong>{detailLokasi}</strong>
                         </div>
 
                         <div className="item-info-item">
@@ -101,9 +159,10 @@ export default function ItemDetail({ item, onBack }) {
                                 📅 Tanggal Kejadian
                             </span>
                             <strong>
-                                {item.tanggalKejadian ||
-                                    item.tanggalLaporan ||
-                                    "-"}
+                                {formatTanggal(tanggal)}
+                                {waktu
+                                    ? ` · ${String(waktu).slice(0, 5).replace(":", ".")} WIB`
+                                    : ""}
                             </strong>
                         </div>
                     </div>
