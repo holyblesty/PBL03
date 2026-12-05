@@ -1,74 +1,46 @@
-/**
- * File: RiwayatLaporan.jsx
- * Fungsi: Menampilkan riwayat laporan pengguna, detail laporan, serta aksi edit dan hapus sesuai status laporan.
- * Pembuat: Tim PBLIF03_MA03 (Jesina Holyblesty Simatupang dan Vivian Sarah Diva Alisianoi)
- */
-
 import React, { useMemo, useState } from "react";
 
 const STATUS_STYLES = {
-    Dipublikasikan: {
-        bg: "#DBEAFE",
-        color: "#1D4ED8",
-        border: "#3B82F6",
-    },
-    "Menunggu Penerimaan Barang": {
-        bg: "#FFEDD5",
-        color: "#C2410C",
-        border: "#F97316",
-    },
-    Dikembalikan: {
-        bg: "#D1FAE5",
-        color: "#065F46",
-        border: "#10B981",
-    },
-};
-
-const DEFAULT_STATUS_STYLE = {
-    bg: "#F3F4F6",
-    color: "#374151",
-    border: "#D1D5DB",
+    Dipublikasikan: "published",
+    "Menunggu Penerimaan Barang": "waiting",
+    Dikembalikan: "returned",
 };
 
 const getReportType = (item) => {
-    const type = String(
-        item?.jenisLaporan || item?.jenis || ""
-    ).toLowerCase();
+    const type = String(item?.jenisLaporan || item?.jenis || "").toLowerCase();
 
-    if (type === "hilang" || type === "kehilangan") {
-        return "Kehilangan";
-    }
-
-    if (type === "temuan" || type === "penemuan") {
-        return "Penemuan";
-    }
+    if (type === "hilang" || type === "kehilangan") return "Kehilangan";
+    if (type === "temuan" || type === "penemuan") return "Penemuan";
 
     return "";
 };
 
-export default function RiwayatLaporan({
-    reports = [],
-    onEdit,
-    onDelete,
-}) {
+const formatDate = (value) => {
+    if (!value) return "-";
+
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return value;
+
+    return date.toLocaleDateString("id-ID", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+    });
+};
+
+export default function RiwayatLaporan({ reports = [], onEdit, onDelete }) {
     const [selectedDetail, setSelectedDetail] = useState(null);
     const [filterStatus, setFilterStatus] = useState("Semua");
     const [searchQuery, setSearchQuery] = useState("");
 
-    const getStatusStyle = (status) =>
-        STATUS_STYLES[status] || DEFAULT_STATUS_STYLE;
-
-    const isFinished = (item) =>
-        item.status === "Dikembalikan";
+    const isFinished = (item) => item.status === "Dikembalikan";
 
     const canEditOrDelete = (item) => {
         if (isFinished(item)) return false;
 
         const jenis = getReportType(item);
 
-        if (jenis === "Kehilangan") {
-            return true;
-        }
+        if (jenis === "Kehilangan") return true;
 
         return (
             jenis === "Penemuan" &&
@@ -76,13 +48,8 @@ export default function RiwayatLaporan({
         );
     };
 
-    const activeCount = reports.filter(
-        (item) => !isFinished(item)
-    ).length;
-
-    const finishedCount = reports.filter(
-        isFinished
-    ).length;
+    const activeCount = reports.filter((item) => !isFinished(item)).length;
+    const finishedCount = reports.filter(isFinished).length;
 
     const filteredReports = useMemo(() => {
         const query = searchQuery.trim().toLowerCase();
@@ -90,10 +57,8 @@ export default function RiwayatLaporan({
         return reports.filter((item) => {
             const matchesStatus =
                 filterStatus === "Semua" ||
-                (filterStatus === "Aktif" &&
-                    !isFinished(item)) ||
-                (filterStatus === "Selesai" &&
-                    isFinished(item));
+                (filterStatus === "Aktif" && !isFinished(item)) ||
+                (filterStatus === "Selesai" && isFinished(item));
 
             const searchableValues = [
                 item.namaBarang,
@@ -107,732 +72,298 @@ export default function RiwayatLaporan({
             const matchesSearch =
                 !query ||
                 searchableValues.some((value) =>
-                    String(value ?? "")
-                        .toLowerCase()
-                        .includes(query)
+                    String(value ?? "").toLowerCase().includes(query)
                 );
 
             return matchesStatus && matchesSearch;
         });
     }, [reports, filterStatus, searchQuery]);
 
-    // DETAIL LAPORAN
+    const getStatusClass = (status) =>
+        STATUS_STYLES[status] || "default";
+
     if (selectedDetail) {
-        const style = getStatusStyle(
-            selectedDetail.status
-        );
+        const detail = selectedDetail;
+        const statusClass = getStatusClass(detail.status);
 
         return (
-            <div
-                style={{
-                    width: "100%",
-                    maxWidth: "900px",
-                    margin: "0 auto",
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "stretch",
-                    textAlign: "left",
-                }}
-            >
-                {/* TOMBOL KEMBALI */}
+            <main className="riwayat-page">
                 <button
                     type="button"
                     className="riwayat-back-button"
                     onClick={() => setSelectedDetail(null)}
                 >
-                    ← Kembali ke Riwayat Laporan
+                    <span aria-hidden="true">←</span>
+                    Kembali ke Riwayat Laporan
                 </button>
 
-                {/* KARTU DETAIL */}
-                <section
-                    style={{
-                        display: "block",
-                        width: "100%",
-                        minWidth: 0,
-                        backgroundColor: "#FFFFFF",
-                        borderRadius: "12px",
-                        border: "1px solid #E5E7EB",
-                        padding: "24px",
-                        boxShadow:
-                            "0 1px 3px rgba(0,0,0,0.04)",
-                        textAlign: "left",
-                    }}
-                >
-                    {/* JUDUL DAN STATUS */}
-                    <div
-                        style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "flex-start",
-                            gap: "12px",
-                            flexWrap: "wrap",
-                            marginBottom: "18px",
-                        }}
-                    >
+                <section className="riwayat-detail-card">
+                    <div className="riwayat-detail-heading">
                         <div>
-                            <span
-                                style={{
-                                    fontSize: "11px",
-                                    fontWeight: "700",
-                                    color: "#6B7280",
-                                    textTransform: "uppercase",
-                                }}
-                            >
-                                {getReportType(selectedDetail)} ·
-                                {" "}Laporan #{selectedDetail.id}
-                            </span>
-
-                            <h2
-                                style={{
-                                    fontSize: "22px",
-                                    fontWeight: "800",
-                                    color: "#1F2937",
-                                    margin: "5px 0 0",
-                                    overflowWrap: "anywhere",
-                                }}
-                            >
-                                {selectedDetail.namaBarang}
-                            </h2>
+                            <div className="riwayat-eyebrow">
+                                {getReportType(detail) || "Laporan"} · ID #{detail.id}
+                            </div>
+                            <h2>{detail.namaBarang || "Nama barang tidak tersedia"}</h2>
                         </div>
-
-                        <span
-                            style={{
-                                display: "inline-block",
-                                backgroundColor: style.bg,
-                                color: style.color,
-                                padding: "6px 12px",
-                                borderRadius: "20px",
-                                fontSize: "12px",
-                                fontWeight: "700",
-                            }}
-                        >
-                            {selectedDetail.status}
+                        <span className={`riwayat-status riwayat-status--${statusClass}`}>
+                            {detail.status || "Status tidak tersedia"}
                         </span>
                     </div>
 
-                    {/* INFORMASI BARANG */}
-                    <div
-                        style={{
-                            display: "grid",
-                            gridTemplateColumns:
-                                "repeat(auto-fit, minmax(min(180px, 100%), 1fr))",
-                            gap: "12px",
-                            fontSize: "13px",
-                            color: "#4B5563",
-                            backgroundColor: "#F8FAFC",
-                            padding: "16px",
-                            borderRadius: "8px",
-                            marginBottom: "18px",
-                        }}
-                    >
-                        <div>
-                            🏷️ <strong>Kategori:</strong>{" "}
-                            {selectedDetail.kategori}
-                        </div>
-
-                        <div>
-                            📍 <strong>Lokasi:</strong>{" "}
-                            {selectedDetail.lokasi}
-                        </div>
-
-                        <div>
-                            📅 <strong>Tanggal kejadian:</strong>{" "}
-                            {selectedDetail.tanggalKejadian ||
-                                selectedDetail.tanggal}
-                        </div>
-
-                        {selectedDetail.tanggalSelesai && (
-                            <div>
-                                ✓ <strong>Tanggal selesai:</strong>{" "}
-                                {selectedDetail.tanggalSelesai}
+                    <div className="riwayat-detail-section">
+                        <h3>Informasi Barang</h3>
+                        <div className="riwayat-detail-grid">
+                            <div className="riwayat-detail-field">
+                                <span>Kategori</span>
+                                <strong>{detail.kategori || "-"}</strong>
                             </div>
-                        )}
-                    </div>
-
-                    {/* FOTO BARANG */}
-                    {(selectedDetail.buktiFoto ||
-                        selectedDetail.foto) && (
-                            <div
-                                style={{
-                                    marginBottom: "18px",
-                                }}
-                            >
-                                <h4
-                                    style={{
-                                        fontSize: "14px",
-                                        fontWeight: "700",
-                                        color: "#1F2937",
-                                        margin: "0 0 8px",
-                                    }}
-                                >
-                                    Foto Barang
-                                </h4>
-
-                                <img
-                                    src={
-                                        selectedDetail.buktiFoto ||
-                                        selectedDetail.foto
-                                    }
-                                    alt={selectedDetail.namaBarang}
-                                    style={{
-                                        width: "100%",
-                                        maxWidth: "320px",
-                                        maxHeight: "260px",
-                                        objectFit: "cover",
-                                        borderRadius: "8px",
-                                        border: "1px solid #E5E7EB",
-                                    }}
-                                />
+                            <div className="riwayat-detail-field">
+                                <span>Lokasi Kejadian</span>
+                                <strong>{detail.lokasi || "-"}</strong>
                             </div>
-                        )}
-
-                    {/* DESKRIPSI */}
-                    <div
-                        style={{
-                            marginBottom: "18px",
-                        }}
-                    >
-                        <h4
-                            style={{
-                                fontSize: "14px",
-                                fontWeight: "700",
-                                color: "#1F2937",
-                                margin: "0 0 6px",
-                            }}
-                        >
-                            Deskripsi Barang
-                        </h4>
-
-                        <p
-                            style={{
-                                fontSize: "13px",
-                                color: "#4B5563",
-                                margin: 0,
-                                lineHeight: 1.6,
-                                overflowWrap: "anywhere",
-                            }}
-                        >
-                            {selectedDetail.deskripsi ||
-                                "Tidak ada deskripsi barang."}
-                        </p>
-                    </div>
-
-                    {/* INFORMASI STATUS */}
-                    <div
-                        style={{
-                            marginBottom: "20px",
-                            backgroundColor: style.bg,
-                            color: style.color,
-                            padding: "12px 14px",
-                            borderRadius: "8px",
-                            fontSize: "13px",
-                            lineHeight: 1.6,
-                            borderLeft:
-                                `4px solid ${style.border}`,
-                            overflowWrap: "anywhere",
-                        }}
-                    >
-                        <strong>Informasi status:</strong>{" "}
-                        {selectedDetail.pesanPamdal ||
-                            `Status laporan: ${selectedDetail.status}.`}
-                    </div>
-
-                    {/* STATUS PENYELESAIAN */}
-                    <div
-                        style={{
-                            borderTop: "1px solid #E5E7EB",
-                            paddingTop: "18px",
-                        }}
-                    >
-                        <h4
-                            style={{
-                                fontSize: "15px",
-                                fontWeight: "700",
-                                color: "#1F2937",
-                                margin: "0 0 10px",
-                            }}
-                        >
-                            ℹ️ Status Penyelesaian
-                        </h4>
-
-                        <div
-                            style={{
-                                padding: "16px",
-                                backgroundColor: "#F8FAFC",
-                                borderRadius: "8px",
-                                border: "1px solid #E5E7EB",
-                                fontSize: "13px",
-                                color: "#4B5563",
-                                lineHeight: 1.6,
-                            }}
-                        >
-                            {isFinished(selectedDetail) ? (
-                                <>
-                                    <strong>
-                                        Barang telah dikembalikan
-                                        ke pemilik!
-                                    </strong>
-
-                                    <p
-                                        style={{
-                                            margin: "4px 0 0",
-                                        }}
-                                    >
-                                        Terima kasih atas laporan
-                                        Anda. Pengembalian barang
-                                        telah dicatat oleh tim
-                                        Pamdal.
-                                    </p>
-                                </>
-                            ) : (
-                                <p
-                                    style={{
-                                        margin: 0,
-                                    }}
-                                >
-                                    Laporan ini masih aktif.
-                                    Catatan dan proses serah terima
-                                    akan diselesaikan oleh tim
-                                    Pamdal di pos pengamanan.
-                                </p>
+                            <div className="riwayat-detail-field">
+                                <span>Tanggal Kejadian</span>
+                                <strong>{formatDate(detail.tanggalKejadian || detail.tanggal)}</strong>
+                            </div>
+                            {detail.tanggalSelesai && (
+                                <div className="riwayat-detail-field">
+                                    <span>Tanggal Selesai</span>
+                                    <strong>{formatDate(detail.tanggalSelesai)}</strong>
+                                </div>
                             )}
                         </div>
                     </div>
+
+                    {(detail.buktiFoto || detail.foto) && (
+                        <div className="riwayat-detail-section">
+                            <h3>Foto Barang</h3>
+                            <img
+                                className="riwayat-detail-photo"
+                                src={detail.buktiFoto || detail.foto}
+                                alt={detail.namaBarang || "Foto barang"}
+                            />
+                        </div>
+                    )}
+
+                    <div className="riwayat-detail-section">
+                        <h3>Deskripsi Barang</h3>
+                        <p className="riwayat-detail-description">
+                            {detail.deskripsi || "Tidak ada deskripsi barang."}
+                        </p>
+                    </div>
+
+                    <div className={`riwayat-status-note riwayat-status-note--${statusClass}`}>
+                        <strong>Informasi Status</strong>
+                        <p>
+                            {detail.pesanPamdal ||
+                                `Status laporan: ${detail.status || "Belum tersedia"}.`}
+                        </p>
+                    </div>
+
+                    <div className="riwayat-completion">
+                        <div className="riwayat-completion-icon" aria-hidden="true">
+                            {isFinished(detail) ? "✓" : "i"}
+                        </div>
+                        <div>
+                            <h3>{isFinished(detail) ? "Laporan Selesai" : "Status Penyelesaian"}</h3>
+                            <p>
+                                {isFinished(detail)
+                                    ? "Barang telah dikembalikan kepada pemilik dan prosesnya telah dicatat oleh tim Pamdal."
+                                    : "Laporan ini masih aktif. Proses tindak lanjut dan serah terima barang dilakukan secara langsung bersama tim Pamdal di pos pengamanan."}
+                            </p>
+                        </div>
+                    </div>
                 </section>
-            </div>
+            </main>
         );
     }
 
-    // HALAMAN UTAMA RIWAYAT LAPORAN
     return (
-        <div
-            style={{
-                width: "100%",
-                maxWidth: "900px",
-                margin: "0 auto",
-                textAlign: "left",
-            }}
-        >
-            {/* HEADER */}
-            <header
-                style={{
-                    marginBottom: "22px",
-                    textAlign: "left",
-                }}
-            >
-                <h2
-                    style={{
-                        fontSize: "24px",
-                        fontWeight: "800",
-                        color: "var(--text-main, #1F2937)",
-                        margin: "0 0 6px",
-                    }}
-                >
-                    Riwayat Laporan
-                </h2>
-
-                <p
-                    style={{
-                        fontSize: "14px",
-                        color: "var(--text-muted, #6B7280)",
-                        margin: 0,
-                        lineHeight: 1.5,
-                    }}
-                >
-                    Pantau laporan kehilangan dan penemuan,
-                    status terkini, serta informasi penyelesaian
-                    jika tersedia.
-                </p>
+        <main className="riwayat-page">
+            <header className="riwayat-header">
+                <div>
+                    <span className="riwayat-kicker">AKTIVITAS AKUN</span>
+                    <h1>Riwayat Laporan</h1>
+                    <p>
+                        Pantau perkembangan laporan kehilangan dan penemuan barang
+                        yang telah kamu kirimkan.
+                    </p>
+                </div>
+                <div className="riwayat-header-count">
+                    <span>Total laporan</span>
+                    <strong>{reports.length}</strong>
+                </div>
             </header>
 
-            {/* RINGKASAN */}
-            <div
-                style={{
-                    display: "grid",
-                    gridTemplateColumns:
-                        "repeat(auto-fit, minmax(130px, 1fr))",
-                    gap: "12px",
-                    marginBottom: "20px",
-                }}
-            >
+            <section className="riwayat-summary" aria-label="Ringkasan laporan">
                 {[
-                    {
-                        label: "Semua Laporan",
-                        value: reports.length,
-                        key: "Semua",
-                    },
-                    {
-                        label: "Laporan Aktif",
-                        value: activeCount,
-                        key: "Aktif",
-                    },
-                    {
-                        label: "Selesai",
-                        value: finishedCount,
-                        key: "Selesai",
-                    },
+                    { label: "Semua Laporan", value: reports.length, key: "Semua", icon: "▤" },
+                    { label: "Laporan Aktif", value: activeCount, key: "Aktif", icon: "◷" },
+                    { label: "Selesai", value: finishedCount, key: "Selesai", icon: "✓" },
                 ].map((summary) => (
                     <button
                         key={summary.key}
                         type="button"
-                        onClick={() =>
-                            setFilterStatus(summary.key)
-                        }
-                        aria-pressed={
-                            filterStatus === summary.key
-                        }
-                        style={{
-                            display: "block",
-                            width: "100%",
-                            minWidth: 0,
-                            textAlign: "left",
-                            padding: "16px",
-                            borderRadius: "10px",
-                            border:
-                                filterStatus === summary.key
-                                    ? "2px solid #F59E0B"
-                                    : "1px solid #E5E7EB",
-                            backgroundColor: "#FFFFFF",
-                            cursor: "pointer",
-                            fontFamily: "inherit",
-                        }}
+                        className={`riwayat-summary-card ${
+                            filterStatus === summary.key ? "is-active" : ""
+                        }`}
+                        onClick={() => setFilterStatus(summary.key)}
+                        aria-pressed={filterStatus === summary.key}
                     >
-                        <div
-                            style={{
-                                fontSize: "24px",
-                                fontWeight: "800",
-                                color: "#1F2937",
-                            }}
-                        >
-                            {summary.value}
-                        </div>
-
-                        <div
-                            style={{
-                                fontSize: "12px",
-                                color: "#6B7280",
-                                marginTop: "4px",
-                            }}
-                        >
-                            {summary.label}
-                        </div>
+                        <span className="riwayat-summary-icon" aria-hidden="true">
+                            {summary.icon}
+                        </span>
+                        <span className="riwayat-summary-copy">
+                            <strong>{summary.value}</strong>
+                            <span>{summary.label}</span>
+                        </span>
+                        <span className="riwayat-summary-arrow" aria-hidden="true">↗</span>
                     </button>
                 ))}
-            </div>
+            </section>
 
-            {/* PENCARIAN DAN FILTER */}
-            <div
-                style={{
-                    display: "flex",
-                    gap: "12px",
-                    flexWrap: "wrap",
-                    marginBottom: "18px",
-                    alignItems: "center",
-                }}
-            >
-                <input
-                    type="text"
-                    className="form-input"
-                    value={searchQuery}
-                    onChange={(event) =>
-                        setSearchQuery(event.target.value)
-                    }
-                    placeholder="Cari nama, kategori, atau lokasi..."
-                    aria-label="Cari laporan"
-                    style={{
-                        flex: "1 1 240px",
-                        minWidth: 0,
-                        backgroundColor: "#FFFFFF",
-                        color: "#111827",
-                    }}
-                />
+            <section className="riwayat-list-section">
+                <div className="riwayat-list-heading">
+                    <div>
+                        <h2>Daftar Laporan Saya</h2>
+                        <p>Informasi laporan yang pernah kamu buat.</p>
+                    </div>
+                    <span className="riwayat-result-count">
+                        {filteredReports.length} laporan
+                    </span>
+                </div>
 
-                <select
-                    value={filterStatus}
-                    onChange={(event) =>
-                        setFilterStatus(event.target.value)
-                    }
-                    aria-label="Filter status laporan"
-                    className="form-select"
-                    style={{
-                        width: "auto",
-                        minWidth: "150px",
-                    }}
-                >
-                    <option value="Semua">
-                        Semua Status
-                    </option>
-                    <option value="Aktif">Aktif</option>
-                    <option value="Selesai">Selesai</option>
-                </select>
-            </div>
-
-            {/* DAFTAR LAPORAN */}
-            {filteredReports.length > 0 ? (
-                <div
-                    style={{
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: "14px",
-                    }}
-                >
-                    {filteredReports.map((item) => {
-                        const style = getStatusStyle(item.status);
-                        const showEditDelete =
-                            canEditOrDelete(item);
-
-                        return (
-                            <article
-                                key={item.id}
-                                style={{
-                                    width: "100%",
-                                    minWidth: 0,
-                                    backgroundColor: "#FFFFFF",
-                                    borderRadius: "12px",
-                                    border: "1px solid #E5E7EB",
-                                    padding: "18px",
-                                    boxShadow:
-                                        "0 1px 3px rgba(0,0,0,0.04)",
-                                    borderLeft:
-                                        `5px solid ${style.border}`,
-                                }}
+                <div className="riwayat-toolbar">
+                    <label className="riwayat-search">
+                        <span aria-hidden="true">⌕</span>
+                        <input
+                            type="text"
+                            value={searchQuery}
+                            onChange={(event) => setSearchQuery(event.target.value)}
+                            placeholder="Cari nama barang, kategori, atau lokasi..."
+                            aria-label="Cari laporan"
+                        />
+                        {searchQuery && (
+                            <button
+                                type="button"
+                                onClick={() => setSearchQuery("")}
+                                aria-label="Hapus pencarian"
                             >
-                                {/* JUDUL DAN STATUS */}
-                                <div
-                                    style={{
-                                        display: "flex",
-                                        justifyContent: "space-between",
-                                        alignItems: "flex-start",
-                                        gap: "12px",
-                                        flexWrap: "wrap",
-                                        marginBottom: "10px",
-                                    }}
-                                >
-                                    <div
-                                        style={{
-                                            minWidth: 0,
-                                        }}
-                                    >
-                                        <div
-                                            style={{
-                                                display: "flex",
-                                                gap: "8px",
-                                                alignItems: "center",
-                                                flexWrap: "wrap",
-                                                marginBottom: "5px",
-                                            }}
-                                        >
-                                            <span
-                                                style={{
-                                                    fontSize: "10px",
-                                                    fontWeight: "700",
-                                                    padding: "4px 7px",
-                                                    borderRadius: "4px",
-                                                    backgroundColor:
-                                                        getReportType(item) ===
-                                                            "Kehilangan"
-                                                            ? "#FEF3C7"
-                                                            : "#D1FAE5",
-                                                    color:
-                                                        getReportType(item) ===
-                                                            "Kehilangan"
-                                                            ? "#92400E"
-                                                            : "#065F46",
-                                                }}
-                                            >
-                                                {getReportType(item)}
-                                            </span>
+                                ×
+                            </button>
+                        )}
+                    </label>
 
-                                            <span
-                                                style={{
-                                                    fontSize: "11px",
-                                                    color: "#6B7280",
-                                                }}
-                                            >
-                                                ID: #{item.id}
+                    <div className="riwayat-filter">
+                        {[
+                            { label: "Semua", value: "Semua" },
+                            { label: "Aktif", value: "Aktif" },
+                            { label: "Selesai", value: "Selesai" },
+                        ].map((filter) => (
+                            <button
+                                key={filter.value}
+                                type="button"
+                                className={filterStatus === filter.value ? "is-active" : ""}
+                                onClick={() => setFilterStatus(filter.value)}
+                                aria-pressed={filterStatus === filter.value}
+                            >
+                                {filter.label}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+
+                {filteredReports.length > 0 ? (
+                    <div className="riwayat-list">
+                        {filteredReports.map((item) => {
+                            const reportType = getReportType(item);
+                            const statusClass = getStatusClass(item.status);
+                            const showEditDelete = canEditOrDelete(item);
+
+                            return (
+                                <article className="riwayat-report-card" key={item.id}>
+                                    <div className={`riwayat-report-accent ${
+                                        reportType === "Penemuan" ? "is-found" : "is-lost"
+                                    }`} />
+
+                                    <div className="riwayat-report-main">
+                                        <div className="riwayat-report-top">
+                                            <div className="riwayat-report-title">
+                                                <div className="riwayat-report-meta">
+                                                    <span className={`riwayat-type-badge ${
+                                                        reportType === "Penemuan" ? "is-found" : "is-lost"
+                                                    }`}>
+                                                        {reportType || "Laporan"}
+                                                    </span>
+                                                    <span className="riwayat-report-id">ID #{item.id}</span>
+                                                </div>
+                                                <h3>{item.namaBarang || "Nama barang tidak tersedia"}</h3>
+                                            </div>
+                                            <span className={`riwayat-status riwayat-status--${statusClass}`}>
+                                                {item.status || "Status tidak tersedia"}
                                             </span>
                                         </div>
 
-                                        <h3
-                                            style={{
-                                                fontSize: "17px",
-                                                fontWeight: "700",
-                                                color: "#1F2937",
-                                                margin: 0,
-                                                overflowWrap: "anywhere",
-                                            }}
-                                        >
-                                            {item.namaBarang}
-                                        </h3>
+                                        <div className="riwayat-report-info">
+                                            <span><b aria-hidden="true">▦</b>{item.kategori || "Kategori tidak tersedia"}</span>
+                                            <span><b aria-hidden="true">⌖</b>{item.lokasi || "Lokasi tidak tersedia"}</span>
+                                            <span><b aria-hidden="true">▣</b>{formatDate(item.tanggalKejadian || item.tanggal)}</span>
+                                        </div>
+
+                                        <p className="riwayat-report-message">
+                                            {item.pesanPamdal ||
+                                                `Status laporan: ${item.status || "Belum tersedia"}.`}
+                                        </p>
+
+                                        <div className="riwayat-report-actions">
+                                            {showEditDelete && (
+                                                <>
+                                                    <button
+                                                        type="button"
+                                                        className="riwayat-action-button riwayat-action-edit"
+                                                        onClick={() => onEdit?.(item)}
+                                                    >
+                                                        Edit Laporan
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        className="riwayat-action-button riwayat-action-delete"
+                                                        onClick={() => onDelete?.(item.id)}
+                                                    >
+                                                        Hapus
+                                                    </button>
+                                                </>
+                                            )}
+                                            <button
+                                                type="button"
+                                                className="riwayat-action-button riwayat-action-detail"
+                                                onClick={() => setSelectedDetail(item)}
+                                            >
+                                                Lihat Detail <span aria-hidden="true">→</span>
+                                            </button>
+                                        </div>
                                     </div>
-
-                                    <span
-                                        style={{
-                                            flexShrink: 0,
-                                            backgroundColor: style.bg,
-                                            color: style.color,
-                                            padding: "5px 10px",
-                                            borderRadius: "20px",
-                                            fontSize: "11px",
-                                            fontWeight: "700",
-                                        }}
-                                    >
-                                        {item.status}
-                                    </span>
-                                </div>
-
-                                {/* INFORMASI SINGKAT */}
-                                <div
-                                    style={{
-                                        display: "flex",
-                                        gap: "8px 18px",
-                                        flexWrap: "wrap",
-                                        fontSize: "12px",
-                                        color: "#4B5563",
-                                        marginBottom: "12px",
-                                    }}
-                                >
-                                    <span>
-                                        🏷️ {item.kategori}
-                                    </span>
-
-                                    <span>
-                                        📍 {item.lokasi}
-                                    </span>
-
-                                    <span>
-                                        📅 {item.tanggalKejadian ||
-                                            item.tanggal}
-                                    </span>
-                                </div>
-
-                                <p
-                                    style={{
-                                        fontSize: "13px",
-                                        color: "#4B5563",
-                                        lineHeight: 1.55,
-                                        margin: "0 0 12px",
-                                    }}
-                                >
-                                    {item.pesanPamdal ||
-                                        `Status laporan: ${item.status}.`}
-                                </p>
-
-                                {/* TOMBOL AKSI */}
-                                <div
-                                    style={{
-                                        display: "flex",
-                                        justifyContent: "flex-end",
-                                        gap: "8px",
-                                        flexWrap: "wrap",
-                                        borderTop:
-                                            "1px solid #F3F4F6",
-                                        paddingTop: "12px",
-                                    }}
-                                >
-                                    {showEditDelete && (
-                                        <>
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    onEdit?.(item)
-                                                }
-                                                style={{
-                                                    padding: "9px 13px",
-                                                    backgroundColor: "#FBBF24",
-                                                    color: "#111827",
-                                                    border: "none",
-                                                    borderRadius: "7px",
-                                                    fontFamily: "inherit",
-                                                    fontSize: "12px",
-                                                    fontWeight: "700",
-                                                    cursor: "pointer",
-                                                }}
-                                            >
-                                                Edit
-                                            </button>
-
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    onDelete?.(item.id)
-                                                }
-                                                style={{
-                                                    padding: "9px 13px",
-                                                    backgroundColor: "#FEE2E2",
-                                                    color: "#B91C1C",
-                                                    border: "none",
-                                                    borderRadius: "7px",
-                                                    fontFamily: "inherit",
-                                                    fontSize: "12px",
-                                                    fontWeight: "700",
-                                                    cursor: "pointer",
-                                                }}
-                                            >
-                                                Hapus
-                                            </button>
-                                        </>
-                                    )}
-
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            setSelectedDetail(item)
-                                        }
-                                        style={{
-                                            display: "inline-flex",
-                                            alignItems: "center",
-                                            justifyContent: "center",
-                                            padding: "9px 13px",
-                                            backgroundColor: "#2563EB",
-                                            color: "#FFFFFF",
-                                            border: "none",
-                                            borderRadius: "7px",
-                                            fontFamily: "inherit",
-                                            fontSize: "12px",
-                                            fontWeight: "600",
-                                            cursor: "pointer",
-                                        }}
-                                    >
-                                        Lihat Detail →
-                                    </button>
-                                </div>
-                            </article>
-                        );
-                    })}
-                </div>
-            ) : (
-                <div
-                    style={{
-                        textAlign: "center",
-                        padding: "36px 20px",
-                        backgroundColor: "#FFFFFF",
-                        borderRadius: "12px",
-                        border: "1px solid #E5E7EB",
-                        color: "#6B7280",
-                    }}
-                >
-                    <p
-                        style={{
-                            margin: "0 0 6px",
-                            fontWeight: "700",
-                            color: "#374151",
-                        }}
-                    >
-                        Tidak ada laporan yang cocok
-                    </p>
-
-                    <p
-                        style={{
-                            margin: 0,
-                            fontSize: "13px",
-                        }}
-                    >
-                        Coba ubah filter status atau kata kunci
-                        pencarian.
-                    </p>
-                </div>
-            )}
-        </div>
+                                </article>
+                            );
+                        })}
+                    </div>
+                ) : (
+                    <div className="riwayat-empty">
+                        <div className="riwayat-empty-icon" aria-hidden="true">⌕</div>
+                        <h3>{reports.length === 0 ? "Belum Ada Laporan" : "Laporan Tidak Ditemukan"}</h3>
+                        <p>
+                            {reports.length === 0
+                                ? "Laporan yang kamu buat akan muncul di halaman ini."
+                                : "Coba gunakan kata kunci lain atau ubah filter status."}
+                        </p>
+                        {searchQuery && (
+                            <button type="button" onClick={() => setSearchQuery("")}>
+                                Hapus pencarian
+                            </button>
+                        )}
+                    </div>
+                )}
+            </section>
+        </main>
     );
 }
