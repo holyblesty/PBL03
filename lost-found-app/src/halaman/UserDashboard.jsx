@@ -1,7 +1,8 @@
+
 /**
  * File: UserDashboard.jsx
  * Fungsi: Menampilkan dashboard pengguna, katalog barang, serta riwayat laporan.
- * Pembuat: Tim PBLIF03_MA03 (Jesina Holyblesty Simatupang dan Vivian Sarah Diva Alisianoi)
+ * Pembuat: Tim PBLIF03_MA03
  */
 
 import React, { useEffect, useRef, useState } from "react";
@@ -22,7 +23,6 @@ import {
 import "../App.css";
 
 const API_URL = "http://localhost:5000/api/laporan";
-// Endpoint ubah kata sandi belum tersedia di backend; sesuaikan setelah modul login selesai
 const PASSWORD_API_URL = "http://localhost:5000/api/pengguna/kata-sandi";
 const REPORTS_STORAGE_KEY = "lost_found_user_reports";
 
@@ -45,19 +45,18 @@ const LOKASI_OPTIONS = [
     "Gedung Techno",
 ];
 
-// Mengambil laporan sementara dari localStorage
+// Mengambil laporan dari localStorage
 const loadUserReports = () => {
     try {
         const savedReports = localStorage.getItem(REPORTS_STORAGE_KEY);
         const parsedReports = savedReports ? JSON.parse(savedReports) : [];
-
         return Array.isArray(parsedReports) ? parsedReports : [];
     } catch {
         return [];
     }
 };
 
-// Menyimpan laporan sementara ke localStorage
+// Menyimpan laporan ke localStorage
 const saveUserReports = (reports) => {
     try {
         localStorage.setItem(
@@ -124,12 +123,15 @@ export default function UserDashboard() {
     const [activeTab, setActiveTab] = useState("dashboard");
     const [settings, setSettings] = useState(loadSettings);
     const [profile, setProfile] = useState(loadProfile);
+
     const [sidebarCollapsed, setSidebarCollapsed] = useState(
         () => loadSettings().sidebarCollapsed
     );
+
     const [selectedItem, setSelectedItem] = useState(null);
     const [userReports, setUserReports] = useState(loadUserReports);
     const [editingReport, setEditingReport] = useState(null);
+
     const mainRef = useRef(null);
 
     // State data API
@@ -139,11 +141,11 @@ export default function UserDashboard() {
 
     // State pencarian dan filter
     const [searchQuery, setSearchQuery] = useState("");
-    const [filterJenis, setFilterJenis] = useState("Semua");
+    const [filterJenis, setFilterJenis] = useState("Kehilangan");
     const [filterKategori, setFilterKategori] = useState("");
     const [filterLokasi, setFilterLokasi] = useState("");
 
-    // Mengambil data laporan dari database melalui API
+    // Mengambil data laporan dari database
     useEffect(() => {
         const fetchReports = async () => {
             try {
@@ -154,10 +156,13 @@ export default function UserDashboard() {
                 }
 
                 const data = await response.json();
+
                 setApiReports(Array.isArray(data) ? data : []);
                 setError("");
             } catch (err) {
-                setError(err.message || "Tidak dapat terhubung ke server.");
+                setError(
+                    err.message || "Tidak dapat terhubung ke server."
+                );
             } finally {
                 setLoading(false);
             }
@@ -181,10 +186,9 @@ export default function UserDashboard() {
             .join(" • "),
     }));
 
-    // Riwayat sementara masih menggunakan localStorage
     const historyReports = reportsForDisplay;
 
-    // Mengubah format data API agar sesuai dengan tampilan katalog
+    // Mengubah format data API
     const activeReports = apiReports
         .map((report) => ({
             ...report,
@@ -207,7 +211,7 @@ export default function UserDashboard() {
         }))
         .filter((item) => item.status === "Dipublikasikan");
 
-    // Menyimpan perubahan laporan sementara
+    // Menyimpan perubahan laporan
     const persistReports = (updatedReports) => {
         saveUserReports(updatedReports);
         setUserReports(updatedReports);
@@ -324,20 +328,26 @@ export default function UserDashboard() {
         );
     });
 
-    // Dipakai sidebar dan footer agar perilaku navigasinya sama
+    // Navigasi sidebar dan footer
     const handleNavigate = (tab) => {
         setActiveTab(tab);
         setSelectedItem(null);
-        mainRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+
+        if (mainRef.current) {
+            mainRef.current.scrollTo({
+                top: 0,
+                behavior: "smooth",
+            });
+        }
     };
 
-    // Menyimpan perubahan profil (melempar error jika penyimpanan gagal)
+    // Menyimpan perubahan profil
     const handleSaveProfile = (updatedProfile) => {
         saveProfile(updatedProfile);
         setProfile(updatedProfile);
     };
 
-    // Menyimpan pengaturan dan langsung menerapkan pengaturan sidebar
+    // Menyimpan pengaturan
     const handleChangeSettings = (updatedSettings) => {
         try {
             saveSettings(updatedSettings);
@@ -346,21 +356,26 @@ export default function UserDashboard() {
             return;
         }
 
-        if (updatedSettings.sidebarCollapsed !== settings.sidebarCollapsed) {
+        if (
+            updatedSettings.sidebarCollapsed !==
+            settings.sidebarCollapsed
+        ) {
             setSidebarCollapsed(updatedSettings.sidebarCollapsed);
         }
 
         setSettings(updatedSettings);
     };
 
-    // Mengirim perubahan kata sandi ke server
+    // Mengubah kata sandi
     const handleChangePassword = async (payload) => {
         let response;
 
         try {
             response = await fetch(PASSWORD_API_URL, {
                 method: "PUT",
-                headers: { "Content-Type": "application/json" },
+                headers: {
+                    "Content-Type": "application/json",
+                },
                 body: JSON.stringify(payload),
             });
         } catch {
@@ -374,17 +389,17 @@ export default function UserDashboard() {
                 const data = await response.json();
                 message = data?.message || message;
             } catch {
-                // Respons server bukan JSON, gunakan pesan bawaan
+                // Respons server bukan JSON
             }
 
             throw new Error(message);
         }
     };
 
-    // Mengatur ulang filter
+    // Reset filter
     const resetFilters = () => {
         setSearchQuery("");
-        setFilterJenis("Semua");
+        setFilterJenis("Kehilangan");
         setFilterKategori("");
         setFilterLokasi("");
     };
@@ -639,19 +654,19 @@ export default function UserDashboard() {
                     >
                         {[
                             {
-                                label: "Semua",
-                                value: "Semua",
-                                count: jumlahSemua,
-                            },
-                            {
-                                label: "Kehilangan",
+                                label: "Hilang",
                                 value: "Kehilangan",
                                 count: jumlahKehilangan,
                             },
                             {
-                                label: "Penemuan",
+                                label: "Temuan",
                                 value: "Penemuan",
                                 count: jumlahPenemuan,
+                            },
+                            {
+                                label: "Semua",
+                                value: "Semua",
+                                count: jumlahSemua,
                             },
                         ].map((tab) => (
                             <button
@@ -893,7 +908,8 @@ export default function UserDashboard() {
             style={{
                 display: "flex",
                 width: "100%",
-                height: "100vh",
+                height: "100dvh",
+                minHeight: 0,
                 overflow: "hidden",
             }}
         >
@@ -912,19 +928,25 @@ export default function UserDashboard() {
                 style={{
                     flex: 1,
                     minWidth: 0,
-                    height: "100vh",
+                    minHeight: 0,
+                    height: "100dvh",
                     overflowY: "auto",
+                    overflowX: "hidden",
                     display: "flex",
                     flexDirection: "column",
                 }}
             >
-                <UserNavbar profile={profile} onNavigate={handleNavigate} />
+                <UserNavbar
+                    profile={profile}
+                    onNavigate={handleNavigate}
+                />
 
                 <div
                     className="dashboard-content"
                     style={{
                         padding: "24px",
-                        flex: 1,
+                        flex: "1 0 auto",
+                        minHeight: 0,
                     }}
                 >
                     {renderMainContent()}
