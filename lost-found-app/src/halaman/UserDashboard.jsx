@@ -11,9 +11,19 @@ import ReportForm from "../components/ReportForm";
 import ItemDetail from "../components/ItemDetail";
 import RiwayatLaporan from "../components/RiwayatLaporan";
 import UserFooter from "../components/UserFooter";
+import UserProfile from "../components/UserProfile";
+import UserSettings from "../components/UserSettings";
+import {
+    loadProfile,
+    loadSettings,
+    saveProfile,
+    saveSettings,
+} from "../utils/akun";
 import "../App.css";
 
 const API_URL = "http://localhost:5000/api/laporan";
+// Endpoint ubah kata sandi belum tersedia di backend; sesuaikan setelah modul login selesai
+const PASSWORD_API_URL = "http://localhost:5000/api/pengguna/kata-sandi";
 const REPORTS_STORAGE_KEY = "lost_found_user_reports";
 
 const KATEGORI_OPTIONS = [
@@ -112,7 +122,11 @@ const isReportEditable = (report) => {
 
 export default function UserDashboard() {
     const [activeTab, setActiveTab] = useState("dashboard");
-    const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+    const [settings, setSettings] = useState(loadSettings);
+    const [profile, setProfile] = useState(loadProfile);
+    const [sidebarCollapsed, setSidebarCollapsed] = useState(
+        () => loadSettings().sidebarCollapsed
+    );
     const [selectedItem, setSelectedItem] = useState(null);
     const [userReports, setUserReports] = useState(loadUserReports);
     const [editingReport, setEditingReport] = useState(null);
@@ -317,6 +331,56 @@ export default function UserDashboard() {
         mainRef.current?.scrollTo({ top: 0, behavior: "smooth" });
     };
 
+    // Menyimpan perubahan profil (melempar error jika penyimpanan gagal)
+    const handleSaveProfile = (updatedProfile) => {
+        saveProfile(updatedProfile);
+        setProfile(updatedProfile);
+    };
+
+    // Menyimpan pengaturan dan langsung menerapkan pengaturan sidebar
+    const handleChangeSettings = (updatedSettings) => {
+        try {
+            saveSettings(updatedSettings);
+        } catch (error) {
+            window.alert(error.message || "Pengaturan gagal disimpan.");
+            return;
+        }
+
+        if (updatedSettings.sidebarCollapsed !== settings.sidebarCollapsed) {
+            setSidebarCollapsed(updatedSettings.sidebarCollapsed);
+        }
+
+        setSettings(updatedSettings);
+    };
+
+    // Mengirim perubahan kata sandi ke server
+    const handleChangePassword = async (payload) => {
+        let response;
+
+        try {
+            response = await fetch(PASSWORD_API_URL, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload),
+            });
+        } catch {
+            throw new Error("Tidak dapat terhubung ke server.");
+        }
+
+        if (!response.ok) {
+            let message = "Kata sandi gagal diubah.";
+
+            try {
+                const data = await response.json();
+                message = data?.message || message;
+            } catch {
+                // Respons server bukan JSON, gunakan pesan bawaan
+            }
+
+            throw new Error(message);
+        }
+    };
+
     // Mengatur ulang filter
     const resetFilters = () => {
         setSearchQuery("");
@@ -342,6 +406,25 @@ export default function UserDashboard() {
                 <ItemDetail
                     item={selectedItem}
                     onBack={() => setSelectedItem(null)}
+                />
+            );
+        }
+
+        if (activeTab === "profil") {
+            return (
+                <UserProfile
+                    profile={profile}
+                    onSave={handleSaveProfile}
+                />
+            );
+        }
+
+        if (activeTab === "pengaturan") {
+            return (
+                <UserSettings
+                    settings={settings}
+                    onChangeSettings={handleChangeSettings}
+                    onChangePassword={handleChangePassword}
                 />
             );
         }
@@ -835,7 +918,7 @@ export default function UserDashboard() {
                     flexDirection: "column",
                 }}
             >
-                <UserNavbar />
+                <UserNavbar profile={profile} onNavigate={handleNavigate} />
 
                 <div
                     className="dashboard-content"
