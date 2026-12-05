@@ -406,7 +406,7 @@ export default function ReportForm({
             return;
         }
 
-        const signatureFields = isLost
+const signatureFields = isLost
             ? [
                 { key: "ttdPelapor", label: "pelapor", required: true },
                 { key: "ttdSaksi", label: "saksi", required: false },
@@ -536,6 +536,11 @@ export default function ReportForm({
                         id={name}
                         name={name}
                         type={options.type || "text"}
+                        inputMode={
+                            name === "nomorIdentitas" || name === "telepon"
+                                ? "numeric"
+                                : undefined
+                        }
                         className="form-input"
                         value={value}
                         onChange={handleInputChange}
@@ -812,18 +817,18 @@ export default function ReportForm({
                                     <>
                                         {renderField(
                                             "tempatLahir",
-                                            "Tempat Lahir",
+                                            "Tempat Lahir (Opsional, boleh tidak diisi)",
                                             "Contoh: Batam"
                                         )}
                                         {renderField(
                                             "tanggalLahir",
-                                            "Tanggal Lahir",
+                                            "Tanggal Lahir (Opsional, boleh tidak diisi)",
                                             "",
                                             { type: "date" }
                                         )}
                                         {renderField(
                                             "agama",
-                                            "Agama",
+                                            "Agama (Opsional, boleh tidak diisi)",
                                             "",
                                             {
                                                 type: "select",
@@ -937,7 +942,7 @@ export default function ReportForm({
 
                                 {renderField(
                                     "detailLokasi",
-                                    "Detail Lokasi (Opsional)",
+                                    "Detail Lokasi (Opsional, boleh tidak diisi)",
                                     "Contoh: Di atas meja paling belakang atau dekat pintu",
                                     {
                                         full: true,

@@ -2123,3 +2123,847 @@ body {
 .user-footer {
   flex-shrink: 0;
 }
+
+
+
+/* ============================================================
+   RIWAYAT LAPORAN — REDESIGN
+   Semua selector di bawah dibatasi untuk halaman riwayat.
+   ============================================================ */
+
+.riwayat-page {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  color: var(--text-main);
+  text-align: left;
+}
+
+.riwayat-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 26px;
+}
+
+.riwayat-kicker {
+  display: inline-block;
+  margin-bottom: 8px;
+  color: #B7791F;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.riwayat-header h1 {
+  margin: 0 0 8px;
+  color: #111827;
+  font-size: clamp(24px, 3vw, 30px);
+  font-weight: 850;
+  letter-spacing: -0.8px;
+}
+
+.riwayat-header p {
+  max-width: 620px;
+  margin: 0;
+  color: #64748B;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.riwayat-header-count {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex-shrink: 0;
+  min-width: 112px;
+  padding: 13px 16px;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  background: #FFFFFF;
+}
+
+.riwayat-header-count span {
+  color: #64748B;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.riwayat-header-count strong {
+  color: #111827;
+  font-size: 25px;
+  line-height: 1.2;
+  font-weight: 850;
+}
+
+.riwayat-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 32px;
+}
+
+.riwayat-summary-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 17px 18px;
+  border: 1px solid #E2E8F0;
+  border-radius: 13px;
+  background: #FFFFFF;
+  color: #111827;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.riwayat-summary-card:hover {
+  transform: translateY(-2px);
+  border-color: #F3C45B;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
+}
+
+.riwayat-summary-card.is-active {
+  border-color: #E5A000;
+  box-shadow: inset 0 0 0 1px #E5A000, 0 4px 14px rgba(217, 154, 18, 0.08);
+}
+
+.riwayat-summary-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  background: #FFF7DF;
+  color: #A16207;
+  font-size: 21px;
+  font-weight: 800;
+}
+
+.riwayat-summary-card:nth-child(2) .riwayat-summary-icon {
+  background: #EFF6FF;
+  color: #2563EB;
+}
+
+.riwayat-summary-card:nth-child(3) .riwayat-summary-icon {
+  background: #ECFDF5;
+  color: #047857;
+}
+
+.riwayat-summary-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.riwayat-summary-copy strong {
+  color: #111827;
+  font-size: 23px;
+  font-weight: 850;
+  line-height: 1.1;
+}
+
+.riwayat-summary-copy span {
+  color: #64748B;
+  font-size: 12px;
+  font-weight: 550;
+}
+
+.riwayat-summary-arrow {
+  margin-left: auto;
+  color: #94A3B8;
+  font-size: 15px;
+}
+
+.riwayat-list-section {
+  min-width: 0;
+}
+
+.riwayat-list-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.riwayat-list-heading h2 {
+  margin: 0 0 5px;
+  color: #111827;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+}
+
+.riwayat-list-heading p {
+  margin: 0;
+  color: #64748B;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.riwayat-result-count {
+  flex-shrink: 0;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #F1F5F9;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.riwayat-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.riwayat-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 360px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid #D8E0EA;
+  border-radius: 10px;
+  background: #FFFFFF;
+  color: #94A3B8;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.riwayat-search:focus-within {
+  border-color: #E5A000;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.12);
+}
+
+.riwayat-search > span {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.riwayat-search input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #111827;
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.riwayat-search input::placeholder {
+  color: #94A3B8;
+}
+
+.riwayat-search button {
+  flex-shrink: 0;
+  width: 25px;
+  height: 25px;
+  border: 0;
+  border-radius: 50%;
+  background: #F1F5F9;
+  color: #64748B;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.riwayat-filter {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  background: #FFFFFF;
+}
+
+.riwayat-filter button {
+  min-height: 34px;
+  padding: 7px 13px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #64748B;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.riwayat-filter button:hover {
+  background: #F8FAFC;
+  color: #1F2937;
+}
+
+.riwayat-filter button.is-active {
+  background: #111827;
+  color: #FFFFFF;
+}
+
+.riwayat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.riwayat-report-card {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #E2E8F0;
+  border-radius: 13px;
+  background: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.025);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.riwayat-report-card:hover {
+  transform: translateY(-1px);
+  border-color: #CBD5E1;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.055);
+}
+
+.riwayat-report-accent {
+  flex: 0 0 4px;
+  background: #3B82F6;
+}
+
+.riwayat-report-accent.is-found {
+  background: #10B981;
+}
+
+.riwayat-report-main {
+  flex: 1;
+  min-width: 0;
+  padding: 17px 19px 14px;
+}
+
+.riwayat-report-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 11px;
+}
+
+.riwayat-report-title {
+  min-width: 0;
+}
+
+.riwayat-report-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.riwayat-type-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 4px 8px;
+  border-radius: 5px;
+  background: #FEF3C7;
+  color: #92400E;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.riwayat-type-badge.is-found {
+  background: #D1FAE5;
+  color: #065F46;
+}
+
+.riwayat-report-id {
+  color: #94A3B8;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.riwayat-report-title h3 {
+  margin: 0;
+  color: #1F2937;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.riwayat-status {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  max-width: 240px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 750;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.riwayat-status--published {
+  background: #DBEAFE;
+  color: #1D4ED8;
+}
+
+.riwayat-status--waiting {
+  background: #FFEDD5;
+  color: #C2410C;
+}
+
+.riwayat-status--returned {
+  background: #D1FAE5;
+  color: #065F46;
+}
+
+.riwayat-status--default {
+  background: #F1F5F9;
+  color: #475569;
+}
+
+.riwayat-report-info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 19px;
+  margin-bottom: 10px;
+  color: #64748B;
+  font-size: 12px;
+}
+
+.riwayat-report-info span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.riwayat-report-info b {
+  color: #A16207;
+  font-size: 13px;
+}
+
+.riwayat-report-message {
+  margin: 0;
+  color: #64748B;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.riwayat-report-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 13px;
+  padding-top: 12px;
+  border-top: 1px solid #F1F5F9;
+}
+
+.riwayat-action-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 7px 12px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.riwayat-action-button:active {
+  transform: translateY(1px);
+}
+
+.riwayat-action-edit {
+  border-color: #F5D47A;
+  background: #FFFBEB;
+  color: #92400E;
+}
+
+.riwayat-action-edit:hover {
+  background: #FEF3C7;
+}
+
+.riwayat-action-delete {
+  border-color: #FECACA;
+  background: #FFF7F7;
+  color: #B91C1C;
+}
+
+.riwayat-action-delete:hover {
+  background: #FEE2E2;
+}
+
+.riwayat-action-detail {
+  border-color: #111827;
+  background: #111827;
+  color: #FFFFFF;
+}
+
+.riwayat-action-detail:hover {
+  border-color: #263449;
+  background: #263449;
+}
+
+.riwayat-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 270px;
+  padding: 35px 22px;
+  border: 1px dashed #CBD5E1;
+  border-radius: 14px;
+  background: #FFFFFF;
+  text-align: center;
+}
+
+.riwayat-empty-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 14px;
+  border-radius: 15px;
+  background: #FFF7DF;
+  color: #A16207;
+  font-size: 30px;
+}
+
+.riwayat-empty h3 {
+  margin: 0 0 6px;
+  color: #1F2937;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.riwayat-empty p {
+  max-width: 390px;
+  margin: 0;
+  color: #64748B;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.riwayat-empty button {
+  margin-top: 15px;
+  padding: 8px 13px;
+  border: 1px solid #E2E8F0;
+  border-radius: 7px;
+  background: #FFFFFF;
+  color: #334155;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* DETAIL LAPORAN */
+
+.riwayat-back-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 17px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: #475569;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.riwayat-back-button:hover {
+  color: #A16207;
+}
+
+.riwayat-detail-card {
+  width: 100%;
+  padding: 26px;
+  border: 1px solid #E2E8F0;
+  border-radius: 15px;
+  background: #FFFFFF;
+  box-shadow: 0 5px 20px rgba(15, 23, 42, 0.035);
+}
+
+.riwayat-detail-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #E2E8F0;
+}
+
+.riwayat-eyebrow {
+  margin-bottom: 7px;
+  color: #A16207;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+}
+
+.riwayat-detail-heading h2 {
+  margin: 0;
+  color: #111827;
+  font-size: 23px;
+  font-weight: 850;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.riwayat-detail-section {
+  margin-bottom: 23px;
+}
+
+.riwayat-detail-section h3,
+.riwayat-completion h3 {
+  margin: 0 0 12px;
+  color: #1F2937;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.riwayat-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #E8EDF3;
+  border-radius: 11px;
+  background: #F8FAFC;
+}
+
+.riwayat-detail-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.riwayat-detail-field span {
+  color: #64748B;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.riwayat-detail-field strong {
+  color: #1F2937;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.riwayat-detail-photo {
+  display: block;
+  width: 100%;
+  max-width: 360px;
+  max-height: 280px;
+  border: 1px solid #E2E8F0;
+  border-radius: 11px;
+  object-fit: cover;
+}
+
+.riwayat-detail-description {
+  margin: 0;
+  color: #475569;
+  font-size: 13px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+.riwayat-status-note {
+  margin: 0 0 22px;
+  padding: 14px 16px;
+  border-left: 4px solid #3B82F6;
+  border-radius: 9px;
+  background: #EFF6FF;
+  color: #1E40AF;
+}
+
+.riwayat-status-note--waiting {
+  border-left-color: #F97316;
+  background: #FFF7ED;
+  color: #9A3412;
+}
+
+.riwayat-status-note--returned {
+  border-left-color: #10B981;
+  background: #ECFDF5;
+  color: #065F46;
+}
+
+.riwayat-status-note strong {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 12px;
+}
+
+.riwayat-status-note p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.riwayat-completion {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 17px;
+  border: 1px solid #E2E8F0;
+  border-radius: 11px;
+  background: #F8FAFC;
+}
+
+.riwayat-completion-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #FFF3CD;
+  color: #92400E;
+  font-size: 17px;
+  font-weight: 850;
+}
+
+.riwayat-completion h3 {
+  margin-bottom: 5px;
+}
+
+.riwayat-completion p {
+  margin: 0;
+  color: #64748B;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.riwayat-page button:focus-visible {
+  outline: 3px solid rgba(245, 158, 11, 0.35);
+  outline-offset: 2px;
+}
+
+@media (max-width: 900px) {
+  .riwayat-page {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .riwayat-header {
+    align-items: flex-start;
+  }
+
+  .riwayat-header-count {
+    min-width: 86px;
+    padding: 10px 12px;
+  }
+
+  .riwayat-header-count strong {
+    font-size: 21px;
+  }
+
+  .riwayat-summary {
+    grid-template-columns: 1fr;
+    gap: 9px;
+    margin-bottom: 26px;
+  }
+
+  .riwayat-summary-card {
+    padding: 13px 14px;
+  }
+
+  .riwayat-summary-icon {
+    width: 38px;
+    height: 38px;
+  }
+
+  .riwayat-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .riwayat-search {
+    flex-basis: auto;
+  }
+
+  .riwayat-filter {
+    width: 100%;
+  }
+
+  .riwayat-filter button {
+    flex: 1;
+  }
+
+  .riwayat-report-main {
+    padding: 14px;
+  }
+
+  .riwayat-report-top {
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .riwayat-status {
+    max-width: 100%;
+  }
+
+  .riwayat-report-info {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 7px;
+  }
+
+  .riwayat-report-actions {
+    justify-content: flex-start;
+  }
+
+  .riwayat-action-button {
+    flex: 1 1 auto;
+  }
+
+  .riwayat-detail-card {
+    padding: 18px;
+  }
+
+  .riwayat-detail-heading {
+    flex-direction: column;
+  }
+
+  .riwayat-detail-grid {
+    grid-template-columns: 1fr;
+    gap: 13px;
+  }
+}
