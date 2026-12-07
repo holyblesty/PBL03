@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import AdminNavbar from '../components/AdminNavbar';
 import AdminSidebar from '../components/AdminSidebar';
 import barangTemuan from '../data/barangTemuan';
+import { bacaDaftar } from '../utils/pengambilan';
 import '../App.css';
 import './AdminBarangHilang.css';
 
@@ -44,20 +45,29 @@ export default function AdminBarangTemuan() {
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState(null);
 
-  const kategoriList = useMemo(() => [...new Set(barangTemuan.map((b) => b.kategori))], []);
-  const lokasiList = useMemo(() => [...new Set(barangTemuan.map((b) => b.lokasi))], []);
-  const statusList = useMemo(() => [...new Set(barangTemuan.map((b) => b.status))], []);
+  // Barang yang sudah diambil pemiliknya tidak ditampilkan lagi di daftar ini
+  // (datanya pindah ke Riwayat Laporan).
+  const daftarAktif = useMemo(() => {
+    const dikembalikan = bacaDaftar('barangDikembalikan');
+    return barangTemuan.filter(
+      (b) => b.status !== 'Dikembalikan' && !dikembalikan.includes(b.id)
+    );
+  }, []);
+
+  const kategoriList = useMemo(() => [...new Set(daftarAktif.map((b) => b.kategori))], [daftarAktif]);
+  const lokasiList = useMemo(() => [...new Set(daftarAktif.map((b) => b.lokasi))], [daftarAktif]);
+  const statusList = useMemo(() => [...new Set(daftarAktif.map((b) => b.status))], [daftarAktif]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return barangTemuan.filter(
+    return daftarAktif.filter(
       (b) =>
         (!q || b.id.toLowerCase().includes(q) || b.nama.toLowerCase().includes(q)) &&
         (!kategori || b.kategori === kategori) &&
         (!lokasi || b.lokasi === lokasi) &&
         (!status || b.status === status)
     );
-  }, [search, kategori, lokasi, status]);
+  }, [daftarAktif, search, kategori, lokasi, status]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / ITEMS_PER_PAGE));
   const currentPage = Math.min(page, totalPages);
