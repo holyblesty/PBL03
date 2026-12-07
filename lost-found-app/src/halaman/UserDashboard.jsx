@@ -1,191 +1,537 @@
-import React, { useState } from 'react';
+/**
+ * File: UserDashboard.jsx
+ * Fungsi: Menampilkan dashboard pengguna, katalog barang, serta riwayat laporan.
+ * Pembuat: Tim PBLIF03_MA03 (Jesina Holyblesty Simatupang dan Vivian Sarah Diva Alisianoi)
+ */
+
+import React, { useEffect, useRef, useState } from "react";
 import UserSidebar from "../components/UserSidebar";
 import UserNavbar from "../components/UserNavbar";
 import ReportForm from "../components/ReportForm";
 import ItemDetail from "../components/ItemDetail";
 import RiwayatLaporan from "../components/RiwayatLaporan";
-import RiwayatSelesai from "../components/RiwayatSelesai"; // <-- Diimpor di sini
+import UserFooter from "../components/UserFooter";
 import "../App.css";
 
-export default function UserDashboard() {
-    // ==========================================
-    // STATE
-    // ==========================================
-    const [activeTab, setActiveTab] = useState('dashboard');
-    const [selectedItem, setSelectedItem] = useState(null);
+const API_URL = "http://localhost:5000/api/laporan";
+const REPORTS_STORAGE_KEY = "lost_found_user_reports";
 
-    const [searchQuery, setSearchQuery] = useState('');
-    const [filterJenis, setFilterJenis] = useState('Semua');
-    const [filterKategori, setFilterKategori] = useState('');
-    const [filterLokasi, setFilterLokasi] = useState('');
+const KATEGORI_OPTIONS = [
+    "Dompet",
+    "Botol Minum",
+    "Kunci",
+    "Elektronik",
+    "Pakaian",
+    "Aksesoris",
+];
 
-    // ==========================================
-    // DATA DUMMY
-    // ==========================================
-    const allReports = [
-        {
-            id: 1,
-            namaBarang: 'Dompet Hitam Kulit',
-            jenis: 'Kehilangan',
-            kategori: 'Dompet',
-            lokasi: 'Gedung Utama (Mushola Lantai 1)',
-            tanggal: '26 Sep 2026',
-            pelapor: 'Budi Santoso',
-            status: 'Dipublikasikan',
-            foto: 'https://images.unsplash.com/photo-1627123424574-724758594e93?auto=format&fit=crop&w=500&q=80',
-            deskripsi: 'Dompet kulit warna hitam merek Fossil, berisi Kartu Identitas dan STTM.'
-        },
-        {
-            id: 2,
-            namaBarang: 'Tumbler Corkcicle',
-            jenis: 'Penemuan',
-            kategori: 'Botol Minum',
-            lokasi: 'Kantin',
-            tanggal: '24 Sep 2026',
-            pelapor: 'Siti Aminah',
-            status: 'Selesai / Dikembalikan',
-            foto: 'https://images.unsplash.com/photo-1602143407151-7111542de6e8?auto=format&fit=crop&w=500&q=80',
-            deskripsi: 'Tumbler warna biru navy tertinggal di atas meja makan kantin.'
-        },
-        {
-            id: 3,
-            namaBarang: 'Kunci Motor Honda',
-            jenis: 'Kehilangan',
-            kategori: 'Kunci',
-            lokasi: 'Parkiran',
-            tanggal: '27 Sep 2026',
-            pelapor: 'Ahmad Fauzi',
-            status: 'Dipublikasikan',
-            foto: 'https://images.unsplash.com/photo-1582139329536-e7284fece509?auto=format&fit=crop&w=500&q=80',
-            deskripsi: 'Kunci kontak motor Honda Beat dengan gantungan kunci kecil warna merah.'
-        },
-    ];
+const LOKASI_OPTIONS = [
+    "Kantin",
+    "Mushola",
+    "Parkiran",
+    "Gedung Utama",
+    "Gedung TA",
+    "Smoking Area",
+    "Gedung Techno",
+];
 
-    const kategoriOptions = ['Dompet', 'Botol Minum', 'Kunci', 'Elektronik', 'Pakaian', 'Aksesoris'];
+// Mengambil laporan sementara dari localStorage
+const loadUserReports = () => {
+    try {
+        const savedReports = localStorage.getItem(REPORTS_STORAGE_KEY);
+        const parsedReports = savedReports ? JSON.parse(savedReports) : [];
 
-    // Opsi filter lokasi area utama kampus
-    const lokasiOptions = [
-        'Kantin',
-        'Mushola',
-        'Parkiran',
-        'Gedung Utama',
-        'Gedung TA',
-        'Smoking Area',
-        'Gedung Techno'
-    ];
+        return Array.isArray(parsedReports) ? parsedReports : [];
+    } catch {
+        return [];
+    }
+};
 
-    // ==========================================
-    // FILTER DATA
-    // ==========================================
-    const filteredReports = allReports.filter((item) => {
-        const keyword = searchQuery.toLowerCase();
-        const matchesSearch = item.namaBarang.toLowerCase().includes(keyword) ||
-            item.deskripsi.toLowerCase().includes(keyword) ||
-            item.lokasi.toLowerCase().includes(keyword);
-        const matchesJenis = filterJenis === 'Semua' || item.jenis === filterJenis;
-        const matchesKategori = filterKategori === '' || item.kategori === filterKategori;
-        const matchesLokasi = filterLokasi === '' || item.lokasi.toLowerCase().includes(filterLokasi.toLowerCase());
+// Menyimpan laporan sementara ke localStorage
+const saveUserReports = (reports) => {
+    try {
+        localStorage.setItem(
+            REPORTS_STORAGE_KEY,
+            JSON.stringify(reports)
+        );
+    } catch {
+        throw new Error("Penyimpanan browser penuh atau tidak tersedia.");
+    }
+};
 
-        return matchesSearch && matchesJenis && matchesKategori && matchesLokasi;
+// Mengubah foto menjadi Data URL
+const fileToDataUrl = (file) => {
+    if (!(file instanceof File)) {
+        return Promise.resolve(file || "");
+    }
+
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error("Foto gagal dibaca."));
+
+        reader.readAsDataURL(file);
     });
+};
 
-    const resetFilters = () => {
-        setSearchQuery('');
-        setFilterJenis('Semua');
-        setFilterKategori('');
-        setFilterLokasi('');
+// Menyesuaikan jenis laporan
+const getReportType = (report) => {
+    const type = String(
+        report?.jenisLaporan || report?.jenis || ""
+    ).toLowerCase();
+
+    if (type === "hilang" || type === "kehilangan") {
+        return "Kehilangan";
+    }
+
+    if (type === "temuan" || type === "penemuan") {
+        return "Penemuan";
+    }
+
+    return "";
+};
+
+// Memeriksa apakah laporan masih dapat diedit
+const isReportEditable = (report) => {
+    if (!report || report.status === "Dikembalikan") {
+        return false;
+    }
+
+    const jenis = getReportType(report);
+
+    if (jenis === "Kehilangan") {
+        return true;
+    }
+
+    return (
+        jenis === "Penemuan" &&
+        report.status === "Menunggu Penerimaan Barang"
+    );
+};
+
+export default function UserDashboard() {
+    const [activeTab, setActiveTab] = useState("dashboard");
+    const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+    const [selectedItem, setSelectedItem] = useState(null);
+    const [userReports, setUserReports] = useState(loadUserReports);
+    const [editingReport, setEditingReport] = useState(null);
+    const mainRef = useRef(null);
+
+    // State data API
+    const [apiReports, setApiReports] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+
+    // State pencarian dan filter
+    const [searchQuery, setSearchQuery] = useState("");
+    const [filterJenis, setFilterJenis] = useState("Semua");
+    const [filterKategori, setFilterKategori] = useState("");
+    const [filterLokasi, setFilterLokasi] = useState("");
+
+    // Mengambil data laporan dari database melalui API
+    useEffect(() => {
+        const fetchReports = async () => {
+            try {
+                const response = await fetch(API_URL);
+
+                if (!response.ok) {
+                    throw new Error("Gagal mengambil data laporan.");
+                }
+
+                const data = await response.json();
+                setApiReports(Array.isArray(data) ? data : []);
+                setError("");
+            } catch (err) {
+                setError(err.message || "Tidak dapat terhubung ke server.");
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchReports();
+    }, []);
+
+    // Menyesuaikan format laporan localStorage
+    const reportsForDisplay = userReports.map((report) => ({
+        ...report,
+        jenis: getReportType(report),
+        tanggal: report.tanggalKejadian || report.tanggal,
+        deskripsi: [
+            report.merekModel,
+            report.warna,
+            report.deskripsi,
+            report.kronologi,
+        ]
+            .filter(Boolean)
+            .join(" • "),
+    }));
+
+    // Riwayat sementara masih menggunakan localStorage
+    const historyReports = reportsForDisplay;
+
+    // Mengubah format data API agar sesuai dengan tampilan katalog
+    const activeReports = apiReports
+        .map((report) => ({
+            ...report,
+            namaBarang: report.nama_barang,
+            jenis: getReportType({
+                jenisLaporan: report.jenis_laporan,
+            }),
+            kategori: report.kategori,
+            lokasi: report.lokasi,
+            tanggal: report.tanggal_kejadian,
+            foto: report.foto,
+            deskripsi: [
+                report.merek_model,
+                report.warna,
+                report.deskripsi,
+                report.kronologi,
+            ]
+                .filter(Boolean)
+                .join(" • "),
+        }))
+        .filter((item) => item.status === "Dipublikasikan");
+
+    // Menyimpan perubahan laporan sementara
+    const persistReports = (updatedReports) => {
+        saveUserReports(updatedReports);
+        setUserReports(updatedReports);
     };
 
-    const jumlahSemua = allReports.length;
-    const jumlahKehilangan = allReports.filter(item => item.jenis === 'Kehilangan').length;
-    const jumlahPenemuan = allReports.filter(item => item.jenis === 'Penemuan').length;
+    // Menambahkan atau mengedit laporan
+    const handleSubmitReport = async (payload) => {
+        try {
+            const foto = await fileToDataUrl(payload.foto);
 
-    // ==========================================
-    // RENDER KONTEN UTAMA
-    // ==========================================
+            if (editingReport) {
+                const currentReport = userReports.find(
+                    (item) => item.id === editingReport.id
+                );
+
+                if (!currentReport || !isReportEditable(currentReport)) {
+                    setEditingReport(null);
+                    setActiveTab("riwayat-laporan");
+
+                    window.alert(
+                        "Laporan ini sudah tidak dapat diedit karena statusnya telah berubah."
+                    );
+
+                    return;
+                }
+            }
+
+            const report = {
+                ...payload,
+                foto,
+                id: editingReport?.id || Date.now(),
+                dibuatPada:
+                    editingReport?.dibuatPada || new Date().toISOString(),
+            };
+
+            const updatedReports = editingReport
+                ? userReports.map((item) =>
+                    item.id === editingReport.id ? report : item
+                )
+                : [report, ...userReports];
+
+            persistReports(updatedReports);
+            setEditingReport(null);
+            setActiveTab("riwayat-laporan");
+        } catch (error) {
+            window.alert(error.message || "Laporan gagal disimpan.");
+        }
+    };
+
+    // Mengedit laporan
+    const handleEditReport = (report) => {
+        if (!isReportEditable(report)) {
+            window.alert(
+                "Laporan ini tidak dapat diedit karena statusnya sudah tidak memenuhi ketentuan."
+            );
+            return;
+        }
+
+        setEditingReport(report);
+        setSelectedItem(null);
+        setActiveTab("laporan");
+    };
+
+    // Menghapus laporan
+    const handleDeleteReport = (reportId) => {
+        const report = userReports.find(
+            (item) => item.id === reportId
+        );
+
+        if (!isReportEditable(report)) {
+            window.alert(
+                "Laporan ini tidak dapat dihapus karena statusnya sudah tidak memenuhi ketentuan."
+            );
+            return;
+        }
+
+        const confirmed = window.confirm(
+            "Yakin ingin menghapus laporan ini? Tindakan ini tidak dapat dibatalkan."
+        );
+
+        if (!confirmed) return;
+
+        persistReports(
+            userReports.filter((item) => item.id !== reportId)
+        );
+    };
+
+    // Filter katalog
+    const filteredReports = activeReports.filter((item) => {
+        const keyword = searchQuery.trim().toLowerCase();
+
+        const matchesSearch =
+            String(item.namaBarang || "").toLowerCase().includes(keyword) ||
+            String(item.deskripsi || "").toLowerCase().includes(keyword) ||
+            String(item.lokasi || "").toLowerCase().includes(keyword);
+
+        const matchesJenis =
+            filterJenis === "Semua" || item.jenis === filterJenis;
+
+        const matchesKategori =
+            filterKategori === "" || item.kategori === filterKategori;
+
+        const matchesLokasi =
+            filterLokasi === "" ||
+            String(item.lokasi || "")
+                .toLowerCase()
+                .includes(filterLokasi.toLowerCase());
+
+        return (
+            matchesSearch &&
+            matchesJenis &&
+            matchesKategori &&
+            matchesLokasi
+        );
+    });
+
+    // Dipakai sidebar dan footer agar perilaku navigasinya sama
+    const handleNavigate = (tab) => {
+        setActiveTab(tab);
+        setSelectedItem(null);
+        mainRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    // Mengatur ulang filter
+    const resetFilters = () => {
+        setSearchQuery("");
+        setFilterJenis("Semua");
+        setFilterKategori("");
+        setFilterLokasi("");
+    };
+
+    const jumlahSemua = activeReports.length;
+
+    const jumlahKehilangan = activeReports.filter(
+        (item) => item.jenis === "Kehilangan"
+    ).length;
+
+    const jumlahPenemuan = activeReports.filter(
+        (item) => item.jenis === "Penemuan"
+    ).length;
+
+    // Menampilkan halaman sesuai menu aktif
     const renderMainContent = () => {
         if (selectedItem) {
             return (
                 <ItemDetail
                     item={selectedItem}
                     onBack={() => setSelectedItem(null)}
-                    onClaim={(item) => alert(`Pengajuan klaim untuk barang "${item.namaBarang}" berhasil dikirim ke Pamdal!`)}
                 />
             );
         }
 
-        if (activeTab === 'laporan') {
-            return <ReportForm />;
+        if (activeTab === "laporan") {
+            return (
+                <ReportForm
+                    key={editingReport?.id || "new-report"}
+                    initialReport={editingReport}
+                    onSubmitReport={handleSubmitReport}
+                    onCancelEdit={() => {
+                        setEditingReport(null);
+                        setActiveTab("riwayat-laporan");
+                    }}
+                />
+            );
         }
 
-        // Sambungkan ke komponen Riwayat Laporan Saya
-        if (activeTab === 'riwayat-laporan') {
-            return <RiwayatLaporan />;
-        }
-
-        // Sambungkan ke komponen Riwayat Selesai
-        if (activeTab === 'riwayat') {
-            return <RiwayatSelesai />;
+        if (activeTab === "riwayat-laporan") {
+            return (
+                <RiwayatLaporan
+                    reports={historyReports}
+                    onEdit={handleEditReport}
+                    onDelete={handleDeleteReport}
+                />
+            );
         }
 
         return (
             <>
-                <div className="user-catalog-header" style={{ marginBottom: '24px' }}>
+                <div
+                    className="user-catalog-header"
+                    style={{ marginBottom: "24px" }}
+                >
                     <h1>Daftar Barang Hilang & Temuan</h1>
-                    <p>Temukan barang yang hilang atau bantu mengembalikan barang yang ditemukan di lingkungan kampus.</p>
+                    <p>
+                        Temukan barang yang hilang atau bantu mengembalikan
+                        barang yang ditemukan di lingkungan kampus.
+                    </p>
                 </div>
 
-                {/* FILTER PANEL */}
-                <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '12px', padding: '20px', marginBottom: '20px', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
-                    <div style={{ marginBottom: '16px' }}>
-                        <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#374151', marginBottom: '7px' }}>Cari Barang</label>
-                        <div className="search-input-wrapper" style={{ width: '100%' }}>
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6B7280" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                {loading && (
+                    <p style={{ color: "#64748B" }}>
+                        Memuat data laporan...
+                    </p>
+                )}
+
+                {error && (
+                    <p style={{ color: "#DC2626" }}>
+                        {error}
+                    </p>
+                )}
+
+                {/* PANEL PENCARIAN DAN FILTER */}
+                <div
+                    style={{
+                        backgroundColor: "#FFFFFF",
+                        border: "1px solid #E5E7EB",
+                        borderRadius: "12px",
+                        padding: "20px",
+                        marginBottom: "20px",
+                        boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
+                    }}
+                >
+                    <div style={{ marginBottom: "16px" }}>
+                        <label
+                            style={{
+                                display: "block",
+                                fontSize: "13px",
+                                fontWeight: "600",
+                                color: "#374151",
+                                marginBottom: "7px",
+                            }}
+                        >
+                            Cari Barang
+                        </label>
+
+                        <div
+                            className="search-input-wrapper"
+                            style={{ width: "100%" }}
+                        >
+                            <svg
+                                width="15"
+                                height="15"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="#6B7280"
+                                strokeWidth="2.5"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                            >
                                 <circle cx="11" cy="11" r="8" />
-                                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                                <line
+                                    x1="21"
+                                    y1="21"
+                                    x2="16.65"
+                                    y2="16.65"
+                                />
                             </svg>
+
                             <input
                                 type="text"
-                                placeholder="Cari nama barang, deskripsi, atau lokasi spesifik (misal: ruang pesawat, mushola)..."
+                                placeholder="Cari nama barang, deskripsi, atau lokasi..."
                                 value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
+                                onChange={(e) =>
+                                    setSearchQuery(e.target.value)
+                                }
                             />
                         </div>
                     </div>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+                    <div
+                        style={{
+                            display: "grid",
+                            gridTemplateColumns:
+                                "repeat(auto-fit, minmax(200px, 1fr))",
+                            gap: "12px",
+                        }}
+                    >
                         <div>
-                            <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#374151', marginBottom: '7px' }}>Kategori</label>
+                            <label
+                                style={{
+                                    display: "block",
+                                    fontSize: "13px",
+                                    fontWeight: "600",
+                                    color: "#374151",
+                                    marginBottom: "7px",
+                                }}
+                            >
+                                Kategori
+                            </label>
+
                             <select
                                 value={filterKategori}
-                                onChange={(e) => setFilterKategori(e.target.value)}
-                                style={{ width: '100%', padding: '10px 12px', borderRadius: '7px', border: '1px solid #D1D5DB', backgroundColor: '#FFFFFF', color: '#374151', fontSize: '13px', outline: 'none' }}
+                                onChange={(e) =>
+                                    setFilterKategori(e.target.value)
+                                }
+                                style={selectStyle}
                             >
                                 <option value="">Semua Kategori</option>
-                                {kategoriOptions.map((kategori) => (
-                                    <option key={kategori} value={kategori}>{kategori}</option>
+                                {KATEGORI_OPTIONS.map((kategori) => (
+                                    <option key={kategori} value={kategori}>
+                                        {kategori}
+                                    </option>
                                 ))}
                             </select>
                         </div>
 
                         <div>
-                            <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#374151', marginBottom: '7px' }}>Area Lokasi</label>
+                            <label
+                                style={{
+                                    display: "block",
+                                    fontSize: "13px",
+                                    fontWeight: "600",
+                                    color: "#374151",
+                                    marginBottom: "7px",
+                                }}
+                            >
+                                Area Lokasi
+                            </label>
+
                             <select
                                 value={filterLokasi}
-                                onChange={(e) => setFilterLokasi(e.target.value)}
-                                style={{ width: '100%', padding: '10px 12px', borderRadius: '7px', border: '1px solid #D1D5DB', backgroundColor: '#FFFFFF', color: '#374151', fontSize: '13px', outline: 'none' }}
+                                onChange={(e) =>
+                                    setFilterLokasi(e.target.value)
+                                }
+                                style={selectStyle}
                             >
                                 <option value="">Semua Area Lokasi</option>
-                                {lokasiOptions.map((lokasi) => (
-                                    <option key={lokasi} value={lokasi}>{lokasi}</option>
+                                {LOKASI_OPTIONS.map((lokasi) => (
+                                    <option key={lokasi} value={lokasi}>
+                                        {lokasi}
+                                    </option>
                                 ))}
                             </select>
                         </div>
 
-                        <div style={{ display: 'flex', alignItems: 'end' }}>
+                        <div
+                            style={{
+                                display: "flex",
+                                alignItems: "end",
+                            }}
+                        >
                             <button
                                 onClick={resetFilters}
-                                style={{ width: '100%', padding: '10px 14px', borderRadius: '7px', border: '1px solid #D1D5DB', backgroundColor: '#FFFFFF', color: '#374151', fontSize: '13px', fontWeight: '600', cursor: 'pointer' }}
+                                style={{
+                                    ...selectStyle,
+                                    fontWeight: "600",
+                                    cursor: "pointer",
+                                }}
                             >
                                 Reset Filter
                             </button>
@@ -194,64 +540,219 @@ export default function UserDashboard() {
                 </div>
 
                 {/* TAB JENIS LAPORAN */}
-                <div style={{ backgroundColor: '#FFFFFF', borderBottom: '1px solid #E5E7EB', marginBottom: '20px' }}>
-                    <div style={{ display: 'flex', gap: '25px', overflowX: 'auto' }}>
-                        <button
-                            onClick={() => setFilterJenis('Semua')}
-                            style={{ padding: '12px 4px', border: 'none', borderBottom: filterJenis === 'Semua' ? '2px solid #2563EB' : '2px solid transparent', backgroundColor: 'transparent', color: filterJenis === 'Semua' ? '#2563EB' : '#6B7280', fontWeight: filterJenis === 'Semua' ? '700' : '500', cursor: 'pointer' }}
-                        >
-                            Semua ({jumlahSemua})
-                        </button>
-                        <button
-                            onClick={() => setFilterJenis('Kehilangan')}
-                            style={{ padding: '12px 4px', border: 'none', borderBottom: filterJenis === 'Kehilangan' ? '2px solid #2563EB' : '2px solid transparent', backgroundColor: 'transparent', color: filterJenis === 'Kehilangan' ? '#2563EB' : '#6B7280', fontWeight: filterJenis === 'Kehilangan' ? '700' : '500', cursor: 'pointer' }}
-                        >
-                            Kehilangan ({jumlahKehilangan})
-                        </button>
-                        <button
-                            onClick={() => setFilterJenis('Penemuan')}
-                            style={{ padding: '12px 4px', border: 'none', borderBottom: filterJenis === 'Penemuan' ? '2px solid #2563EB' : '2px solid transparent', backgroundColor: 'transparent', color: filterJenis === 'Penemuan' ? '#2563EB' : '#6B7280', fontWeight: filterJenis === 'Penemuan' ? '700' : '500', cursor: 'pointer' }}
-                        >
-                            Penemuan ({jumlahPenemuan})
-                        </button>
+                <div
+                    style={{
+                        backgroundColor: "#FFFFFF",
+                        borderBottom: "1px solid #E5E7EB",
+                        marginBottom: "20px",
+                    }}
+                >
+                    <div
+                        style={{
+                            display: "flex",
+                            gap: "25px",
+                            overflowX: "auto",
+                        }}
+                    >
+                        {[
+                            {
+                                label: "Semua",
+                                value: "Semua",
+                                count: jumlahSemua,
+                            },
+                            {
+                                label: "Kehilangan",
+                                value: "Kehilangan",
+                                count: jumlahKehilangan,
+                            },
+                            {
+                                label: "Penemuan",
+                                value: "Penemuan",
+                                count: jumlahPenemuan,
+                            },
+                        ].map((tab) => (
+                            <button
+                                key={tab.value}
+                                onClick={() => setFilterJenis(tab.value)}
+                                style={{
+                                    padding: "12px 4px",
+                                    border: "none",
+                                    borderBottom:
+                                        filterJenis === tab.value
+                                            ? "2px solid #2563EB"
+                                            : "2px solid transparent",
+                                    backgroundColor: "transparent",
+                                    color:
+                                        filterJenis === tab.value
+                                            ? "#2563EB"
+                                            : "#6B7280",
+                                    fontWeight:
+                                        filterJenis === tab.value
+                                            ? "700"
+                                            : "500",
+                                    cursor: "pointer",
+                                }}
+                            >
+                                {tab.label} ({tab.count})
+                            </button>
+                        ))}
                     </div>
                 </div>
 
-                {/* HASIL FILTER INFO */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-                    <p style={{ margin: 0, fontSize: '13px', color: '#6B7280' }}>
-                        Menampilkan <strong style={{ color: '#374151' }}>{filteredReports.length}</strong> barang aktif
+                <div
+                    style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        marginBottom: "16px",
+                    }}
+                >
+                    <p
+                        style={{
+                            margin: 0,
+                            fontSize: "13px",
+                            color: "#6B7280",
+                        }}
+                    >
+                        Menampilkan{" "}
+                        <strong style={{ color: "#374151" }}>
+                            {filteredReports.length}
+                        </strong>{" "}
+                        barang aktif
                     </p>
                 </div>
 
-                {/* GRID BARANG */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '20px', marginBottom: '24px' }}>
-                    {filteredReports.length > 0 ? (
+                {/* KATALOG BARANG AKTIF */}
+                <div
+                    style={{
+                        display: "grid",
+                        gridTemplateColumns:
+                            "repeat(auto-fill, minmax(280px, 1fr))",
+                        gap: "20px",
+                        marginBottom: "24px",
+                    }}
+                >
+                    {!loading && !error && filteredReports.length > 0 ? (
                         filteredReports.map((item) => {
-                            const isKehilangan = item.jenis === 'Kehilangan';
+                            const isKehilangan =
+                                item.jenis === "Kehilangan";
+
                             return (
-                                <div key={item.id} style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', border: '1px solid #E5E7EB', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', display: 'flex', flexDirection: 'column' }}>
-                                    <div style={{ position: 'relative', height: '180px', backgroundColor: '#F3F4F6', overflow: 'hidden' }}>
-                                        <img src={item.foto} alt={item.namaBarang} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                                        <span style={{ position: 'absolute', top: '12px', right: '12px', backgroundColor: isKehilangan ? '#FEF3C7' : '#D1FAE5', color: isKehilangan ? '#D97706' : '#059669', padding: '5px 10px', borderRadius: '20px', fontSize: '11px', fontWeight: '700' }}>
+                                <div
+                                    key={item.id}
+                                    style={{
+                                        backgroundColor: "#FFFFFF",
+                                        borderRadius: "12px",
+                                        border: "1px solid #E5E7EB",
+                                        overflow: "hidden",
+                                        boxShadow:
+                                            "0 1px 3px rgba(0,0,0,0.05)",
+                                        display: "flex",
+                                        flexDirection: "column",
+                                    }}
+                                >
+                                    <div
+                                        style={{
+                                            position: "relative",
+                                            height: "180px",
+                                            backgroundColor: "#F3F4F6",
+                                            overflow: "hidden",
+                                        }}
+                                    >
+                                        {item.foto && (
+                                            <img
+                                                src={item.foto}
+                                                alt={item.namaBarang}
+                                                style={{
+                                                    width: "100%",
+                                                    height: "100%",
+                                                    objectFit: "cover",
+                                                }}
+                                            />
+                                        )}
+
+                                        <span
+                                            style={{
+                                                position: "absolute",
+                                                top: "12px",
+                                                right: "12px",
+                                                backgroundColor: isKehilangan
+                                                    ? "#FEF3C7"
+                                                    : "#D1FAE5",
+                                                color: isKehilangan
+                                                    ? "#D97706"
+                                                    : "#059669",
+                                                padding: "5px 10px",
+                                                borderRadius: "20px",
+                                                fontSize: "11px",
+                                                fontWeight: "700",
+                                            }}
+                                        >
                                             {item.jenis}
                                         </span>
                                     </div>
 
-                                    <div style={{ padding: '16px', flex: 1 }}>
-                                        <h3 style={{ fontSize: '16px', fontWeight: '700', color: '#1F2937', margin: '0 0 8px 0' }}>{item.namaBarang}</h3>
-                                        <div style={{ fontSize: '12px', color: '#6B7280', marginBottom: '7px' }}>🏷️ {item.kategori}</div>
-                                        <div style={{ fontSize: '12px', color: '#6B7280', marginBottom: '7px' }}>📍 {item.lokasi}</div>
-                                        <div style={{ fontSize: '12px', color: '#6B7280', marginBottom: '10px' }}>📅 {item.tanggal}</div>
-                                        <p style={{ fontSize: '13px', color: '#6B7280', lineHeight: '1.5', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', margin: 0 }}>
+                                    <div
+                                        style={{
+                                            padding: "16px",
+                                            flex: 1,
+                                        }}
+                                    >
+                                        <h3
+                                            style={{
+                                                fontSize: "16px",
+                                                fontWeight: "700",
+                                                color: "#1F2937",
+                                                margin: "0 0 8px 0",
+                                            }}
+                                        >
+                                            {item.namaBarang}
+                                        </h3>
+
+                                        <div style={metaStyle}>
+                                            🏷️ {item.kategori}
+                                        </div>
+
+                                        <div style={metaStyle}>
+                                            📍 {item.lokasi}
+                                        </div>
+
+                                        <div style={metaStyle}>
+                                            📅 {item.tanggal}
+                                        </div>
+
+                                        <p
+                                            style={{
+                                                fontSize: "13px",
+                                                color: "#6B7280",
+                                                lineHeight: "1.5",
+                                                display: "-webkit-box",
+                                                WebkitLineClamp: 2,
+                                                WebkitBoxOrient: "vertical",
+                                                overflow: "hidden",
+                                                margin: 0,
+                                            }}
+                                        >
                                             {item.deskripsi}
                                         </p>
                                     </div>
 
-                                    <div style={{ padding: '0 16px 16px 16px' }}>
+                                    <div style={{ padding: "0 16px 16px" }}>
                                         <button
-                                            onClick={() => setSelectedItem(item)}
-                                            style={{ width: '100%', padding: '10px 14px', backgroundColor: '#2563EB', color: '#FFFFFF', border: 'none', borderRadius: '7px', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}
+                                            onClick={() =>
+                                                setSelectedItem(item)
+                                            }
+                                            style={{
+                                                width: "100%",
+                                                padding: "10px 14px",
+                                                backgroundColor: "#2563EB",
+                                                color: "#FFFFFF",
+                                                border: "none",
+                                                borderRadius: "7px",
+                                                fontSize: "12px",
+                                                fontWeight: "600",
+                                                cursor: "pointer",
+                                            }}
                                         >
                                             Lihat Detail →
                                         </button>
@@ -260,11 +761,43 @@ export default function UserDashboard() {
                             );
                         })
                     ) : (
-                        <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '50px 20px', backgroundColor: '#FFFFFF', borderRadius: '12px', border: '1px solid #E5E7EB', color: '#6B7280' }}>
-                            <div style={{ fontSize: '35px', marginBottom: '10px' }}>🔍</div>
-                            <h3 style={{ margin: '0 0 6px 0', color: '#374151', fontSize: '16px' }}>Barang tidak ditemukan</h3>
-                            <p style={{ margin: 0, fontSize: '13px' }}>Coba ubah kata kunci atau filter pencarian.</p>
-                        </div>
+                        !loading &&
+                        !error && (
+                            <div
+                                style={{
+                                    gridColumn: "1 / -1",
+                                    textAlign: "center",
+                                    padding: "50px 20px",
+                                    backgroundColor: "#FFFFFF",
+                                    borderRadius: "12px",
+                                    border: "1px solid #E5E7EB",
+                                    color: "#6B7280",
+                                }}
+                            >
+                                <div
+                                    style={{
+                                        fontSize: "35px",
+                                        marginBottom: "10px",
+                                    }}
+                                >
+                                    🔍
+                                </div>
+
+                                <h3
+                                    style={{
+                                        margin: "0 0 6px",
+                                        color: "#374151",
+                                        fontSize: "16px",
+                                    }}
+                                >
+                                    Barang tidak ditemukan
+                                </h3>
+
+                                <p style={{ margin: 0, fontSize: "13px" }}>
+                                    Coba ubah kata kunci atau filter pencarian.
+                                </p>
+                            </div>
+                        )
                     )}
                 </div>
             </>
@@ -272,15 +805,67 @@ export default function UserDashboard() {
     };
 
     return (
-        <div className="dashboard-container" style={{ display: 'flex', width: '100vw', height: '100vh', overflow: 'hidden' }}>
-            <UserSidebar activeTab={activeTab} setActiveTab={(tab) => { setActiveTab(tab); setSelectedItem(null); }} />
+        <div
+            className="dashboard-container"
+            style={{
+                display: "flex",
+                width: "100%",
+                height: "100vh",
+                overflow: "hidden",
+            }}
+        >
+            <UserSidebar
+                activeTab={activeTab}
+                collapsed={sidebarCollapsed}
+                onToggle={() =>
+                    setSidebarCollapsed((prev) => !prev)
+                }
+                setActiveTab={handleNavigate}
+            />
 
-            <main className="dashboard-main" style={{ flex: 1, height: '100vh', overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
+            <main
+                ref={mainRef}
+                className="dashboard-main"
+                style={{
+                    flex: 1,
+                    minWidth: 0,
+                    height: "100vh",
+                    overflowY: "auto",
+                    display: "flex",
+                    flexDirection: "column",
+                }}
+            >
                 <UserNavbar />
-                <div className="dashboard-content" style={{ padding: '24px', flex: 1 }}>
+
+                <div
+                    className="dashboard-content"
+                    style={{
+                        padding: "24px",
+                        flex: 1,
+                    }}
+                >
                     {renderMainContent()}
                 </div>
+
+                <UserFooter onNavigate={handleNavigate} />
             </main>
         </div>
     );
 }
+
+const selectStyle = {
+    width: "100%",
+    padding: "10px 12px",
+    borderRadius: "7px",
+    border: "1px solid #D1D5DB",
+    backgroundColor: "#FFFFFF",
+    color: "#374151",
+    fontSize: "13px",
+    outline: "none",
+};
+
+const metaStyle = {
+    fontSize: "12px",
+    color: "#6B7280",
+    marginBottom: "7px",
+};
