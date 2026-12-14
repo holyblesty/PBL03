@@ -1,4 +1,4 @@
-/* =========================================================
+﻿/* =========================================================
    PALET WARNA SECURITY HIGH-CONTRAST
    - Charcoal Pekat    : #111827
    - Safety Gold       : #FBBF24
@@ -319,7 +319,7 @@ body {
   .navbar {
     padding: 0.8rem 1rem;
   }
-
+  
   .auth-card {
     padding: 1.8rem;
   }
@@ -328,7 +328,6 @@ body {
     font-size: 1.75rem;
   }
 }
-
 /* =========================
    ADMIN DASHBOARD
 ========================= */
@@ -426,7 +425,7 @@ body {
     grid-template-columns: 1fr;
   }
 
-  .admin-main .dashboard-content {
+   .admin-main .dashboard-content {
     padding: 20px;
   }
 }
@@ -484,5 +483,479 @@ body {
   .login-role-button {
     padding: 10px 5px;
     font-size: 13px;
+  }
+}
+/* =========================================================
+   POLISH TAMPILAN (warna & layout tetap sama)
+   ========================================================= */
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  line-height: 1.5;
+}
+
+::selection {
+  background-color: #FBBF24;
+  color: #111827;
+}
+
+/* ---------- Animasi masuk ---------- */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hero-card,
+.auth-card {
+  animation: fadeUp 0.5s ease both;
+}
+
+.landing-container .feature-card {
+  animation: fadeUp 0.5s ease both;
+}
+
+.landing-container .feature-card:nth-child(1) { animation-delay: 0.10s; }
+.landing-container .feature-card:nth-child(2) { animation-delay: 0.20s; }
+.landing-container .feature-card:nth-child(3) { animation-delay: 0.30s; }
+
+/* ---------- Navbar ---------- */
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  box-shadow: 0 4px 14px rgba(17, 24, 39, 0.18);
+}
+
+.brand-title {
+  letter-spacing: 0.2px;
+}
+
+/* ---------- Hero ---------- */
+.landing-container {
+  gap: 1.75rem;
+}
+
+.hero-card {
+  position: relative;
+  overflow: hidden;
+  padding: 3rem 2.5rem;
+  border-radius: 16px;
+  background-image: radial-gradient(
+    circle at 100% 0%,
+    rgba(251, 191, 36, 0.10) 0%,
+    rgba(251, 191, 36, 0) 55%
+  );
+  box-shadow:
+    0 20px 40px -12px rgba(17, 24, 39, 0.35),
+    0 4px 10px rgba(17, 24, 39, 0.10);
+}
+
+.hero-badge {
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  padding: 0.45rem 1rem;
+  letter-spacing: 0.3px;
+}
+
+.hero-title {
+  font-size: 2.4rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.5px;
+  margin-bottom: 1.1rem;
+}
+
+.hero-subtitle {
+  max-width: 62ch;
+  line-height: 1.75;
+  margin-bottom: 2.2rem;
+  opacity: 0.92;
+}
+
+.hero-actions {
+  gap: 0.9rem;
+}
+
+/* ---------- Tombol ---------- */
+.btn-primary,
+.btn-secondary,
+.btn-outline {
+  border-radius: 8px;
+  letter-spacing: 0.2px;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.btn-primary {
+  box-shadow: 0 4px 12px rgba(251, 191, 36, 0.25);
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(251, 191, 36, 0.35);
+}
+
+.btn-primary:active,
+.btn-outline:active,
+.btn-secondary:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.btn-outline:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(251, 191, 36, 0.25);
+}
+
+.btn-primary:focus-visible,
+.btn-secondary:focus-visible,
+.btn-outline:focus-visible {
+  outline: 2px solid #F59E0B;
+  outline-offset: 3px;
+}
+
+/* ---------- Kartu fitur ---------- */
+.feature-card {
+  border-radius: 12px;
+  padding: 1.6rem;
+  border-top: 3px solid transparent;
+  box-shadow: 0 2px 8px rgba(17, 24, 39, 0.05);
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.feature-card:hover {
+  transform: translateY(-6px);
+  border-top-color: #FBBF24;
+  box-shadow: 0 16px 28px -8px rgba(17, 24, 39, 0.18);
+}
+
+.feature-card h3 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.35;
+  margin-bottom: 0.65rem;
+}
+
+.feature-card p {
+  line-height: 1.65;
+}
+
+/* ---------- Form login & register ---------- */
+.auth-card {
+  border-radius: 16px;
+  box-shadow:
+    0 24px 48px -12px rgba(17, 24, 39, 0.40),
+    0 4px 12px rgba(17, 24, 39, 0.12);
+}
+
+.auth-header h2 {
+  font-weight: 800;
+  letter-spacing: -0.3px;
+}
+
+.auth-card .form-group input {
+  padding: 0.8rem 1rem;
+  border-radius: 8px;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.auth-card .form-group input:hover {
+  border-color: #94A3B8;
+}
+
+.auth-card .form-group input:focus {
+  background-color: #111827;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25);
+}
+
+.auth-link {
+  text-underline-offset: 3px;
+  transition: color 0.2s ease;
+}
+
+.login-role-button {
+  border-radius: 8px;
+}
+
+.login-role-button.active {
+  box-shadow: 0 4px 10px rgba(251, 191, 36, 0.25);
+}
+
+/* ---------- Dashboard admin ---------- */
+.stat-card {
+  border-radius: 12px;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 24px -8px rgba(17, 24, 39, 0.15);
+}
+
+/* ---------- Mobile ---------- */
+@media (max-width: 600px) {
+  .hero-card {
+    padding: 2rem 1.4rem;
+  }
+
+  .hero-title {
+    font-size: 1.8rem;
+  }
+
+  .hero-actions .btn-primary,
+  .hero-actions .btn-outline {
+    width: 100%;
+  }
+}
+
+/* ---------- Hormati pengguna yang matikan animasi ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+/* =========================================================
+   LANDING PAGE SESUAI DESAIN FIGMA (1 layar laptop penuh)
+   ========================================================= */
+
+body {
+  background-color: #F8FAFC;
+  background-image: none;
+}
+
+/* ---------- Kunci 1 layar penuh, tanpa scroll ---------- */
+.app-canvas {
+  height: 100vh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.main-content {
+  flex: 1;
+  min-height: 0;
+  padding: 1rem;
+}
+
+/* ---------- Ukuran dikembalikan ke semula ---------- */
+.landing-container {
+  max-width: 900px;
+  gap: 2rem;
+}
+
+.hero-card {
+  padding: 3rem 2rem;
+  border-radius: 12px;
+}
+
+.hero-title {
+  font-size: 2.2rem;
+  margin-bottom: 1rem;
+}
+
+.hero-subtitle {
+  max-width: none;
+  margin-bottom: 2rem;
+}
+
+.feature-card {
+  padding: 1.5rem;
+  border-radius: 8px;
+}
+
+.feature-card p {
+  font-size: 0.9rem;
+}
+
+/* ---------- Navbar putih ---------- */
+.navbar {
+  position: static;
+  background-color: #FFFFFF;
+  border-bottom: 1.5px solid #111827;
+  padding: 0.75rem 2rem;
+  box-shadow: none;
+}
+
+.nav-brand {
+  text-decoration: none;
+}
+
+.brand-title {
+  color: #111827;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.nav-actions {
+  gap: 0.6rem;
+}
+
+.nav-btn {
+  padding: 0.45rem 1rem;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: none;
+  border: 1.5px solid #111827;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.nav-btn-outline {
+  background-color: #FFFFFF;
+  color: #111827;
+}
+
+.nav-btn-outline:hover {
+  background-color: #111827;
+  color: #FFFFFF;
+}
+
+.nav-btn-dark {
+  background-color: #111827;
+  color: #FBBF24;
+}
+
+.nav-btn-dark:hover {
+  background-color: #1F2937;
+}
+
+/* ---------- Badge hero krem ---------- */
+.hero-badge {
+  background-color: #FEF3C7;
+  color: #92400E;
+  border: 1px solid #FBBF24;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 0.35rem 0.9rem;
+}
+
+/* ---------- Ikon kartu fitur ---------- */
+.feature-head {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-bottom: 0.5rem;
+}
+
+.feature-head h3 {
+  margin: 0;
+  font-size: 1.1rem;
+  line-height: 1.3;
+}
+
+.feature-icon {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #FEF3C7;
+  border: 1px solid #FBBF24;
+  border-radius: 8px;
+  font-size: 1rem;
+}
+
+/* ---------- Layar kecil: boleh scroll ---------- */
+@media (max-width: 900px), (max-height: 600px) {
+  .app-canvas {
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+  }
+}
+
+@media (max-width: 600px) {
+  .navbar {
+    padding: 0.7rem 1rem;
+  }
+
+  .hero-card {
+    padding: 2rem 1.4rem;
+  }
+
+  .hero-title {
+    font-size: 1.75rem;
+  }
+}
+/* =========================================================
+   NAVBAR LANDING PAGE (sesuai desain Figma, tanpa logo)
+   ========================================================= */
+
+.top-navbar {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background-color: #FFFFFF;
+  border-bottom: 1.5px solid #111827;
+  padding: 0.75rem 2rem;
+}
+
+.top-navbar-brand {
+  color: #111827;
+  font-weight: 700;
+  font-size: 0.95rem;
+  text-decoration: none;
+}
+
+.top-navbar-actions {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.top-navbar-btn {
+  padding: 0.45rem 1rem;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: none;
+  border: 1.5px solid #111827;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.top-navbar-btn-outline {
+  background-color: #FFFFFF;
+  color: #111827;
+}
+
+.top-navbar-btn-outline:hover {
+  background-color: #111827;
+  color: #FFFFFF;
+}
+
+.top-navbar-btn-dark {
+  background-color: #111827;
+  color: #FBBF24;
+}
+
+.top-navbar-btn-dark:hover {
+  background-color: #1F2937;
+}
+
+@media (max-width: 600px) {
+  .top-navbar {
+    padding: 0.7rem 1rem;
   }
 }
