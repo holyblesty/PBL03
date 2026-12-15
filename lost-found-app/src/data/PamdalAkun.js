@@ -1,57 +1,72 @@
-import adminData from './AdminData';
-import { getLoginUser } from './auth';
+import { getLoginUser, getToken } from './auth';
 
-// Akun Pamdal bawaan ada di AdminData.js (data tetap).
-// Perubahan dari halaman Pengaturan (profil, foto, kata sandi) disimpan di
-// localStorage dengan kunci 'pamdalAkun', lalu digabung dengan data bawaan.
-const KEY = 'pamdalAkun';
+const API_URL = 'http://localhost:2222/api';
+const KEY_FOTO = 'fotoProfilPamdal';
 
-function bacaPerubahan() {
-  try {
-    const data = JSON.parse(localStorage.getItem(KEY) || '{}');
-    return data && typeof data === 'object' && !Array.isArray(data) ? data : {};
-  } catch {
-    return {};
-  }
-}
-
-// Semua akun Pamdal = data bawaan + perubahan yang pernah disimpan.
-// Dipakai juga oleh halaman Login supaya kata sandi baru berlaku.
-export function ambilAkunPamdal() {
-  const perubahan = bacaPerubahan();
-  return adminData.map((akun) => ({ nip: '', email: '', ...akun, ...(perubahan[akun.id] || {}) }));
-}
-
-// Akun milik Pamdal yang sedang login (null kalau tidak ketemu)
+// Akun Pamdal yang sedang login (null kalau belum login / bukan Pamdal).
+// Datanya berasal dari respons login backend (tabel pengguna + pamdal).
 export function ambilAkunLogin() {
   const user = getLoginUser();
-  if (!user) return null;
-  return ambilAkunPamdal().find((akun) => akun.id === user.id) || null;
+  if (!user || user.role !== 'pamdal') return null;
+
+  return {
+    id: user.id,
+    nama: user.nama || '',
+    nikNim: user.nikNim || '',
+    noHp: user.noHp || '',
+    email: user.email || '',
+    fotoProfil: user.fotoProfil || '',
+  };
 }
 
-// Simpan perubahan ke daftar akun, sekaligus ke data login yang aktif
-function simpanPerubahan(id, perubahan) {
+// Kirim perubahan ke backend. Mengembalikan { ok, message }
+async function kirimPut(path, body) {
   try {
-    const semua = bacaPerubahan();
-    semua[id] = { ...(semua[id] || {}), ...perubahan };
-    localStorage.setItem(KEY, JSON.stringify(semua));
+    const response = await fetch(`${API_URL}${path}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${getToken()}`,
+      },
+      body: JSON.stringify(body),
+    });
+    const data = await response.json().catch(() => ({}));
 
-    const user = getLoginUser();
-    if (user && user.id === id) {
-      localStorage.setItem('loginUser', JSON.stringify({ ...user, ...perubahan }));
-    }
-    return true;
-  } catch (err) {
-    console.error('Gagal menyimpan perubahan akun:', err);
-    return false;
+    return {
+      ok: response.ok && data.success === true,
+      message: data.message || 'Terjadi kesalahan. Coba lagi.',
+    };
+  } catch {
+    return {
+      ok: false,
+      message: 'Server tidak bisa dihubungi. Pastikan backend (port 2222) sedang berjalan.',
+    };
   }
 }
 
-// data: { nama, nip, nikNim, noHp, email, fotoProfil }
-export function simpanProfilPamdal(id, data) {
-  return simpanPerubahan(id, data);
+// data: { nama, nikNim, noHp, email, fotoProfil }
+export async function simpanProfilPamdal(id, data) {
+  const { fotoProfil, ...profil } = data;
+  const hasil = await kirimPut('/profil', profil);
+  if (!hasil.ok) return hasil;
+
+  try {
+    // Samakan data login di browser dengan yang baru disimpan
+    const user = getLoginUser();
+    localStorage.setItem('loginUser', JSON.stringify({ ...user, ...profil, fotoProfil }));
+
+    const semuaFoto = JSON.parse(localStorage.getItem(KEY_FOTO) || '{}');
+    if (fotoProfil) semuaFoto[id] = fotoProfil;
+    else delete semuaFoto[id];
+    localStorage.setItem(KEY_FOTO, JSON.stringify(semuaFoto));
+  } catch (err) {
+    console.error('Gagal menyimpan data di browser:', err);
+    return { ok: false, message: 'Profil tersimpan, tetapi foto gagal disimpan di browser (penyimpanan penuh).' };
+  }
+
+  return hasil;
 }
 
-export function ubahKataSandiPamdal(id, passwordBaru) {
-  return simpanPerubahan(id, { password: passwordBaru });
+export function ubahKataSandiPamdal(lama, baru) {
+  return kirimPut('/ubah-password', { lama, baru });
 }
