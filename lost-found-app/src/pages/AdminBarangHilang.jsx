@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import AdminNavbar from '../components/AdminNavbar';
 import AdminSidebar from '../components/AdminSidebar';
-import barangHilang from '../data/barangHilang';
+import barangHilang from "../data/baranghilang";
 import '../App.css';
 import './AdminBarangHilang.css';
 
