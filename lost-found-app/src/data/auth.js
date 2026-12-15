@@ -1,4 +1,3 @@
-
 export function getLoginUser() {
   try {
     const user = localStorage.getItem('loginUser');
@@ -11,10 +10,10 @@ export function getLoginUser() {
 }
 
 export function getToken() {
-  return localStorage.getItem('token');
+  return localStorage.getItem('authToken');
 }
 
 export function logout() {
   localStorage.removeItem('loginUser');
-  localStorage.removeItem('token');
+  localStorage.removeItem('authToken');
 }
