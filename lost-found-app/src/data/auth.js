@@ -1,8 +1,17 @@
 export function getLoginUser() {
   try {
     const user = localStorage.getItem('loginUser');
+    if (!user) return null;
 
-    return user ? JSON.parse(user) : null;
+    const data = JSON.parse(user);
+
+    // Foto profil belum punya kolom di database, jadi disimpan di browser per akun
+    if (!data.fotoProfil) {
+      const foto = JSON.parse(localStorage.getItem('fotoProfilPamdal') || '{}');
+      data.fotoProfil = foto[data.id] || '';
+    }
+
+    return data;
   } catch (error) {
     console.error('Gagal membaca data login:', error);
     return null;
