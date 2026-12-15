@@ -1,4 +1,4 @@
-.pb-stepper { list-style: none; display: flex; align-items: center; gap: 12px; margin: 6px 0 22px; padding: 0; }
+.pb-stepper { list-style: none; display: flex; align-items: center; gap: 12px; max-width: 560px; margin: 6px 0 22px; padding: 0; }
 .pb-step { display: flex; align-items: center; gap: 8px; flex: 1; font-size: 11px; color: var(--lf-muted); }
 .pb-step:last-child { flex: 0 0 auto; }
 .pb-step-circle {
@@ -138,3 +138,9 @@
   .pb-q > span { grid-column: 1 / -1; }
   .pb-step-label { display: none; }
 }
+
+/* ===== Langkah 1: kartu postingan (memakai kelas bh-* dari AdminBarangHilang.css) ===== */
+.bh-card.pilih { cursor: pointer; }
+.bh-card.pilih:hover .bh-btn { background: var(--lf-gold); color: var(--lf-charcoal); }
+.bh-btn:disabled { opacity: .5; cursor: not-allowed; background: var(--lf-charcoal); }
+.bh-note { font-size: 10px; color: #92400E; }
