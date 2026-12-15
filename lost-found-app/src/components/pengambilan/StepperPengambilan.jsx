@@ -1,8 +1,8 @@
 import React from 'react';
 
-const STEPS = ['Cari kode', 'Verifikasi', 'Form pengambilan'];
+const STEPS = ['Pilih barang', 'Verifikasi', 'Form pengambilan'];
 
-// langkah: 1 = cari, 2 = verifikasi, 3 = form pengambilan
+// langkah: 1 = pilih barang, 2 = verifikasi, 3 = form pengambilan
 export default function StepperPengambilan({ langkah }) {
   return (
     <ol className="pb-stepper">
