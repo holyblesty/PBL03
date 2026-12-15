@@ -22,6 +22,7 @@ const JUDUL = {
 };
 
 const FORM_KOSONG = { nama: '', instansi: '', nik: '', hp: '' };
+const FILTER_KOSONG = { search: '', kategori: '', lokasi: '', status: '' };
 
 // Halaman pengatur alur. Tampilan tiap langkah ada di components/pengambilan/.
 export default function PengambilanBarang() {
@@ -30,8 +31,7 @@ export default function PengambilanBarang() {
   const idPamdal = pamdal?.nikNim || '-';
 
   const [langkah, setLangkah] = useState(1); // 1 cari, 2 verifikasi, 3 form, 4 berhasil
-  const [kode, setKode] = useState('');
-  const [error, setError] = useState('');
+  const [filter, setFilter] = useState(FILTER_KOSONG);
   const [barang, setBarang] = useState(null);
   const [dikembalikan, setDikembalikan] = useState(() => bacaDaftar('barangDikembalikan'));
   const [pesan, setPesan] = useState('');
@@ -63,8 +63,7 @@ export default function PengambilanBarang() {
 
   const resetSemua = () => {
     setLangkah(1);
-    setKode('');
-    setError('');
+    setFilter(FILTER_KOSONG);
     setBarang(null);
     setPengklaim({ nama: '', nik: '' });
     setJawaban({});
@@ -80,33 +79,17 @@ export default function PengambilanBarang() {
   };
 
   /* ----- Langkah 1 ----- */
-  const cariKode = (e) => {
-    e.preventDefault();
+  // Sama seperti Daftar Barang Temuan: barang yang sudah dikembalikan tidak ditampilkan lagi
+  const daftarAktif = useMemo(
+    () => barangTemuan.filter((b) => b.status !== 'Dikembalikan' && !dikembalikan.includes(b.id)),
+    [dikembalikan]
+  );
+
+  const pilihBarang = (b) => {
+    if (b.status !== 'Dipublikasikan') return;
     setPesan('');
-    const q = kode.trim().toUpperCase();
-    if (!q) {
-      setError('Masukkan kode postingan terlebih dahulu.');
-      setBarang(null);
-      return;
-    }
-    const ketemu = barangTemuan.find((b) => b.id.toUpperCase() === q);
-    if (!ketemu) {
-      setError(`Kode ${q} tidak ditemukan.`);
-      setBarang(null);
-      return;
-    }
-    if (ketemu.status === 'Dikembalikan' || dikembalikan.includes(ketemu.id)) {
-      setError(`${ketemu.id} sudah dikembalikan kepada pemiliknya.`);
-      setBarang(null);
-      return;
-    }
-    if (ketemu.status !== 'Dipublikasikan') {
-      setError(`${ketemu.id} berstatus "${ketemu.status}". Hanya postingan berstatus Dipublikasikan yang dapat diklaim.`);
-      setBarang(null);
-      return;
-    }
-    setError('');
-    setBarang(ketemu);
+    setBarang(b);
+    setLangkah(2);
   };
 
   /* ----- Langkah 2 ----- */
@@ -187,9 +170,9 @@ export default function PengambilanBarang() {
         <main className="bh-wrap">
           <h1 className="bh-title">{JUDUL[langkah]}</h1>
           {langkah === 1 && (
-            <p className="bh-sub">Cari postingan berdasarkan kode yang ditunjukkan civitas kampus.</p>
+            <p className="bh-sub">Cari postingan di laporan barang temuan untuk memastikan barangnya ada, lalu klik postingannya untuk lanjut.</p>
           )}
-          {(langkah === 2 || langkah === 3) && (
+          {langkah <= 3 && (
             <div style={{ marginTop: 14 }}>
               <StepperPengambilan langkah={langkah} />
             </div>
@@ -197,15 +180,11 @@ export default function PengambilanBarang() {
 
           {langkah === 1 && (
             <PengambilanCari
-              kode={kode}
-              setKode={setKode}
-              error={error}
-              setError={setError}
               pesan={pesan}
-              barang={barang}
-              detail={detail}
-              onCari={cariKode}
-              onAmbil={() => setLangkah(2)}
+              daftarAktif={daftarAktif}
+              filter={filter}
+              setFilter={setFilter}
+              onPilih={pilihBarang}
             />
           )}
 
