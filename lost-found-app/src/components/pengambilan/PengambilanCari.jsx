@@ -4,15 +4,13 @@ import ItemIcon from '../ItemIcon';
 const ITEMS_PER_PAGE = 6;
 
 // Langkah 1: cari postingan di laporan barang temuan (tampilan sama dengan Daftar Barang Temuan).
-// Daftar baru muncul setelah Pamdal mengetik nama atau memilih filter.
+// Daftar baru muncul setelah Pamdal mengetik nama atau memilih kategori.
 export default function PengambilanCari({ pesan, daftarAktif, filter, setFilter, onPilih }) {
   const [page, setPage] = useState(1);
 
   const kategoriList = useMemo(() => [...new Set(daftarAktif.map((b) => b.kategori))], [daftarAktif]);
-  const lokasiList = useMemo(() => [...new Set(daftarAktif.map((b) => b.lokasi))], [daftarAktif]);
-  const statusList = useMemo(() => [...new Set(daftarAktif.map((b) => b.status))], [daftarAktif]);
 
-  const sudahCari = Boolean(filter.search.trim() || filter.kategori || filter.lokasi || filter.status);
+  const sudahCari = Boolean(filter.search.trim() || filter.kategori);
 
   const filtered = useMemo(() => {
     if (!sudahCari) return [];
@@ -20,9 +18,7 @@ export default function PengambilanCari({ pesan, daftarAktif, filter, setFilter,
     return daftarAktif.filter(
       (b) =>
         (!q || b.id.toLowerCase().includes(q) || b.nama.toLowerCase().includes(q)) &&
-        (!filter.kategori || b.kategori === filter.kategori) &&
-        (!filter.lokasi || b.lokasi === filter.lokasi) &&
-        (!filter.status || b.status === filter.status)
+        (!filter.kategori || b.kategori === filter.kategori)
     );
   }, [daftarAktif, filter, sudahCari]);
 
@@ -40,7 +36,7 @@ export default function PengambilanCari({ pesan, daftarAktif, filter, setFilter,
     <>
       {pesan && <p className="pb-warn" role="status">{pesan}</p>}
 
-      <div className="bh-filters">
+      <div className="bh-filters pb-filters">
         <input
           type="search"
           placeholder="Cari kode / nama barang"
@@ -51,14 +47,6 @@ export default function PengambilanCari({ pesan, daftarAktif, filter, setFilter,
         <select value={filter.kategori} onChange={onFilter('kategori')} aria-label="Kategori">
           <option value="">Kategori</option>
           {kategoriList.map((k) => <option key={k} value={k}>{k}</option>)}
-        </select>
-        <select value={filter.lokasi} onChange={onFilter('lokasi')} aria-label="Lokasi">
-          <option value="">Lokasi</option>
-          {lokasiList.map((l) => <option key={l} value={l}>{l}</option>)}
-        </select>
-        <select value={filter.status} onChange={onFilter('status')} aria-label="Status">
-          <option value="">Status</option>
-          {statusList.map((s) => <option key={s} value={s}>{s}</option>)}
         </select>
       </div>
 
