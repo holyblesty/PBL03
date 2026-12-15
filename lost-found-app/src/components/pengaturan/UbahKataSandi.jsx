@@ -4,24 +4,21 @@ import { ubahKataSandiPamdal } from '../../data/PamdalAkun';
 const KOSONG = { lama: '', baru: '', konfirmasi: '' };
 
 // Kartu "Ubah Kata Sandi"
-export default function UbahKataSandi({ akun, onTersimpan }) {
+export default function UbahKataSandi({ onTersimpan }) {
   const [form, setForm] = useState(KOSONG);
   const [pesan, setPesan] = useState(null); // { tipe: 'ok' | 'err', teks }
+  const [menyimpan, setMenyimpan] = useState(false);
 
   const setF = (key) => (e) => {
     setForm((f) => ({ ...f, [key]: e.target.value }));
     setPesan(null);
   };
 
-  const ubah = (e) => {
+  const ubah = async (e) => {
     e.preventDefault();
 
     if (!form.lama || !form.baru || !form.konfirmasi) {
       setPesan({ tipe: 'err', teks: 'Semua kolom kata sandi wajib diisi.' });
-      return;
-    }
-    if (form.lama !== akun.password) {
-      setPesan({ tipe: 'err', teks: 'Kata sandi lama salah.' });
       return;
     }
     if (form.baru.length < 6) {
@@ -37,12 +34,17 @@ export default function UbahKataSandi({ akun, onTersimpan }) {
       return;
     }
 
-    if (!ubahKataSandiPamdal(akun.id, form.baru)) {
-      setPesan({ tipe: 'err', teks: 'Kata sandi gagal disimpan. Coba lagi.' });
+    // Kata sandi lama dicek di server (di database tersimpan dalam bentuk hash)
+    setMenyimpan(true);
+    const hasil = await ubahKataSandiPamdal(form.lama, form.baru);
+    setMenyimpan(false);
+
+    if (!hasil.ok) {
+      setPesan({ tipe: 'err', teks: hasil.message });
       return;
     }
     setForm(KOSONG);
-    setPesan({ tipe: 'ok', teks: 'Kata sandi berhasil diubah. Gunakan kata sandi baru saat login berikutnya.' });
+    setPesan({ tipe: 'ok', teks: hasil.message });
     onTersimpan();
   };
 
@@ -69,7 +71,9 @@ export default function UbahKataSandi({ akun, onTersimpan }) {
         <p className={`pg-msg ${pesan.tipe}`} role={pesan.tipe === 'err' ? 'alert' : 'status'}>{pesan.teks}</p>
       )}
 
-      <button type="submit" className="pg-btn">Ubah Kata Sandi</button>
+      <button type="submit" className="pg-btn" disabled={menyimpan}>
+        {menyimpan ? 'Menyimpan...' : 'Ubah Kata Sandi'}
+      </button>
     </form>
   );
 }
