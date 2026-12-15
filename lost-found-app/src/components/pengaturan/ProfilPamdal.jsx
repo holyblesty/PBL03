@@ -36,13 +36,13 @@ export default function ProfilPamdal({ akun, onTersimpan }) {
   const fileRef = useRef(null);
   const [form, setForm] = useState({
     nama: akun.nama || '',
-    nip: akun.nip || '',
     nikNim: akun.nikNim || '',
     noHp: akun.noHp || '',
     email: akun.email || '',
   });
   const [foto, setFoto] = useState(akun.fotoProfil || '');
   const [pesan, setPesan] = useState(null); // { tipe: 'ok' | 'err', teks }
+  const [menyimpan, setMenyimpan] = useState(false);
 
   const setF = (key) => (e) => {
     setForm((f) => ({ ...f, [key]: e.target.value }));
@@ -78,11 +78,10 @@ export default function ProfilPamdal({ akun, onTersimpan }) {
     }
   };
 
-  const simpan = (e) => {
+  const simpan = async (e) => {
     e.preventDefault();
     const data = {
       nama: form.nama.trim(),
-      nip: form.nip.trim(),
       nikNim: form.nikNim.trim(),
       noHp: form.noHp.trim(),
       email: form.email.trim(),
@@ -101,12 +100,15 @@ export default function ProfilPamdal({ akun, onTersimpan }) {
       return;
     }
 
-    const berhasil = simpanProfilPamdal(akun.id, { ...data, fotoProfil: foto });
-    if (!berhasil) {
-      setPesan({ tipe: 'err', teks: 'Perubahan gagal disimpan. Coba lagi.' });
+    setMenyimpan(true);
+    const hasil = await simpanProfilPamdal(akun.id, { ...data, fotoProfil: foto });
+    setMenyimpan(false);
+
+    if (!hasil.ok) {
+      setPesan({ tipe: 'err', teks: hasil.message });
       return;
     }
-    setPesan({ tipe: 'ok', teks: 'Profil berhasil diperbarui.' });
+    setPesan({ tipe: 'ok', teks: hasil.message });
     onTersimpan();
   };
 
@@ -130,10 +132,6 @@ export default function ProfilPamdal({ akun, onTersimpan }) {
           <input id="pgNama" className="pg-input" value={form.nama} onChange={setF('nama')} />
         </div>
         <div>
-          <label className="pg-label" htmlFor="pgNip">NIP</label>
-          <input id="pgNip" className="pg-input" placeholder="NIP petugas Pamdal" value={form.nip} onChange={setF('nip')} />
-        </div>
-        <div>
           <label className="pg-label" htmlFor="pgNik">NIK / NIM</label>
           <input id="pgNik" className="pg-input" value={form.nikNim} onChange={setF('nikNim')} />
         </div>
@@ -141,7 +139,7 @@ export default function ProfilPamdal({ akun, onTersimpan }) {
           <label className="pg-label" htmlFor="pgHp">No HP</label>
           <input id="pgHp" className="pg-input" placeholder="08xx-xxxx-xxxx" value={form.noHp} onChange={setF('noHp')} />
         </div>
-        <div className="pg-full">
+        <div>
           <label className="pg-label" htmlFor="pgEmail">Email</label>
           <input id="pgEmail" type="email" className="pg-input" placeholder="email@kampus.ac.id" value={form.email} onChange={setF('email')} />
         </div>
@@ -151,7 +149,9 @@ export default function ProfilPamdal({ akun, onTersimpan }) {
         <p className={`pg-msg ${pesan.tipe}`} role={pesan.tipe === 'err' ? 'alert' : 'status'}>{pesan.teks}</p>
       )}
 
-      <button type="submit" className="pg-btn">Simpan Perubahan</button>
+      <button type="submit" className="pg-btn" disabled={menyimpan}>
+        {menyimpan ? 'Menyimpan...' : 'Simpan Perubahan'}
+      </button>
     </form>
   );
 }
