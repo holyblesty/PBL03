@@ -1,14 +1,29 @@
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import AdminNavbar from '../components/AdminNavbar';
 import AdminSidebar from '../components/AdminSidebar';
 import StatsGrid from '../components/StatsGrid';
-import { getLoginUser } from '../data/auth';
+import { getLoginUser, getToken } from '../data/auth';
 import '../App.css';
 
 function AdminDashboard() {
   const currentUser = getLoginUser();
   const namaPamdal = currentUser?.nama || 'Pamdal';
+  const [jumlahMenunggu, setJumlahMenunggu] = useState(0);
+
+  useEffect(() => {
+    let aktif = true;
+    fetch('http://localhost:2222/api/pamdal/laporan-menunggu', {
+      headers: { Accept: 'application/json', Authorization: `Bearer ${getToken() || ''}` },
+    })
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || 'Gagal mengambil jumlah laporan.');
+        if (aktif && Array.isArray(data)) setJumlahMenunggu(data.length);
+      })
+      .catch((error) => console.error('Gagal memuat jumlah laporan menunggu:', error));
+    return () => { aktif = false; };
+  }, []);
 
   const activities = [
     {
@@ -114,7 +129,7 @@ function AdminDashboard() {
                 }}
                 style={quickActionStyle}
               >
-                <span>Konfirmasi Penerimaan Barang (5)</span>
+                <span>Konfirmasi Penerimaan Barang ({jumlahMenunggu})</span>
                 <span>➜</span>
               </button>
 
