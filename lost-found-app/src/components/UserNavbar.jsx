@@ -198,9 +198,24 @@ export default function UserNavbar({ profile, onNavigate }) {
                             justifyContent: 'center',
                             fontWeight: '700',
                             fontSize: '0.875rem',
-                            border: '0.125rem solid #E5E7EB'
+                            border: '0.125rem solid #E5E7EB',
+                            overflow: 'hidden',
+                            flexShrink: 0
                         }}>
-                            {getInitials(profile?.namaLengkap)}
+                            {profile?.foto ? (
+                                <img
+                                    src={profile.foto}
+                                    alt={`Foto ${displayName}`}
+                                    style={{
+                                        width: '100%',
+                                        height: '100%',
+                                        objectFit: 'cover',
+                                        display: 'block'
+                                    }}
+                                />
+                            ) : (
+                                getInitials(profile?.namaLengkap)
+                            )}
                         </div>
                     </button>
 
