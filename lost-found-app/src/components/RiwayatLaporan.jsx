@@ -145,6 +145,17 @@ export default function RiwayatLaporan({ reports = [], onEdit, onDelete }) {
                         </div>
                     )}
 
+                    {(detail.fotoLokasi || detail.foto_lokasi_path) && (
+                        <div className="riwayat-detail-section">
+                            <h3>Foto Lokasi</h3>
+                            <img
+                                className="riwayat-detail-photo"
+                                src={detail.fotoLokasi || detail.foto_lokasi_path}
+                                alt={`Foto lokasi ${detail.lokasi || "kejadian"}`}
+                            />
+                        </div>
+                    )}
+
                     <div className="riwayat-detail-section">
                         <h3>Deskripsi Barang</h3>
                         <p className="riwayat-detail-description">

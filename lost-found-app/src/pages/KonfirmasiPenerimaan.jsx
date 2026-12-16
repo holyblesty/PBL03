@@ -203,6 +203,7 @@ export default function KonfirmasiPenerimaan() {
               <dt>Deskripsi</dt><dd>{selected.deskripsi || '-'}</dd>
               <dt>Kronologi</dt><dd>{selected.kronologi || '-'}</dd>
               {selected.foto_path && <><dt>Foto Barang</dt><dd><img src={selected.foto_path} alt={`Foto ${selected.nama}`} style={{ maxWidth: '100%', maxHeight: 220, objectFit: 'contain' }} /></dd></>}
+              {selected.foto_lokasi_path && <><dt>Foto Lokasi</dt><dd><img src={selected.foto_lokasi_path} alt={`Foto lokasi ${selected.nama}`} style={{ maxWidth: '100%', maxHeight: 220, objectFit: 'contain' }} /></dd></>}
               <dt>Status</dt><dd>{selected.status}</dd>
             </dl>
             {mode === 'detail' ? (

@@ -217,6 +217,18 @@ export default function ReportForm({
         initialType === "temuan" ? initialReport?.foto || null : null
     );
 
+    const [lostLocationPhoto, setLostLocationPhoto] = useState(
+        initialType === "hilang"
+            ? initialReport?.fotoLokasi || initialReport?.foto_lokasi_path || null
+            : null
+    );
+
+    const [foundLocationPhoto, setFoundLocationPhoto] = useState(
+        initialType === "temuan"
+            ? initialReport?.fotoLokasi || initialReport?.foto_lokasi_path || null
+            : null
+    );
+
     const [error, setError] = useState("");
     const [success, setSuccess] = useState(false);
     const [loading, setLoading] = useState(false);
@@ -231,12 +243,15 @@ export default function ReportForm({
     );
 
     const photoInputRef = useRef(null);
+    const locationPhotoInputRef = useRef(null);
 
     const isLost = page === "hilang";
     const currentForm = isLost ? lostForm : foundForm;
     const currentPhoto = isLost ? lostPhoto : foundPhoto;
+    const currentLocationPhoto = isLost ? lostLocationPhoto : foundLocationPhoto;
     const setCurrentForm = isLost ? setLostForm : setFoundForm;
     const setCurrentPhoto = isLost ? setLostPhoto : setFoundPhoto;
+    const setCurrentLocationPhoto = isLost ? setLostLocationPhoto : setFoundLocationPhoto;
 
     // Menggunakan kembali data identitas sebelumnya.
     const handleUsePreviousData = () => {
@@ -292,6 +307,29 @@ export default function ReportForm({
         setError("");
     };
 
+    // Memvalidasi dan menyimpan foto lokasi.
+    const handleLocationPhotoChange = (event) => {
+        const file = event.target.files?.[0];
+
+        if (!file) return;
+
+        if (!file.type.startsWith("image/")) {
+            setPhotoError("File foto lokasi harus berupa gambar.");
+            event.target.value = "";
+            return;
+        }
+
+        if (file.size > MAX_PHOTO_SIZE) {
+            setPhotoError("Ukuran foto lokasi maksimal 5 MB.");
+            event.target.value = "";
+            return;
+        }
+
+        setCurrentLocationPhoto(file);
+        setPhotoError("");
+        setError("");
+    };
+
     // Menyimpan tanda tangan digital.
     const handleSignatureChange = (key, dataUrl) => {
         setCurrentForm((previous) => ({
@@ -325,16 +363,24 @@ export default function ReportForm({
             });
 
             setCurrentPhoto(initialReport?.foto || null);
+            setCurrentLocationPhoto(
+                initialReport?.fotoLokasi || initialReport?.foto_lokasi_path || null
+            );
         } else if (isLost) {
             setLostForm({ ...INITIAL_LOST_FORM });
             setLostPhoto(null);
+            setLostLocationPhoto(null);
         } else {
             setFoundForm({ ...INITIAL_FOUND_FORM });
             setFoundPhoto(null);
+            setFoundLocationPhoto(null);
         }
 
         if (photoInputRef.current) {
             photoInputRef.current.value = "";
+        }
+        if (locationPhotoInputRef.current) {
+            locationPhotoInputRef.current.value = "";
         }
 
         setConfirmed(false);
@@ -457,6 +503,7 @@ const signatureFields = isLost
             ...currentForm,
             jenisLaporan: isLost ? "hilang" : "temuan",
             foto: currentPhoto,
+            fotoLokasi: currentLocationPhoto,
             status: isEditing
                 ? initialReport.status
                 : isLost
@@ -1111,6 +1158,51 @@ const signatureFields = isLost
                                         full: true,
                                     }
                                 )}
+
+                                <div className="form-group form-full">
+                                    <label className="form-label">
+                                        Foto Lokasi (Opsional)
+                                    </label>
+                                    <div
+                                        className={`report-upload-area${photoError ? " has-error" : ""}`}
+                                        style={{ cursor: "pointer" }}
+                                        onClick={() => locationPhotoInputRef.current?.click()}
+                                    >
+                                        <span className="upload-symbol">↑</span>
+                                        <strong>
+                                            {getPhotoName(currentLocationPhoto) ||
+                                                "Klik untuk memilih foto lokasi"}
+                                        </strong>
+                                        <span>Foto area sekitar atau titik kejadian, maksimal 5 MB</span>
+                                    </div>
+                                    <input
+                                        ref={locationPhotoInputRef}
+                                        type="file"
+                                        accept="image/jpeg,image/png,image/webp,image/gif"
+                                        style={{ display: "none" }}
+                                        onChange={handleLocationPhotoChange}
+                                    />
+                                    {currentLocationPhoto && (
+                                        <button
+                                            type="button"
+                                            className="remove-photo-button"
+                                            onClick={() => {
+                                                setCurrentLocationPhoto(null);
+                                                if (locationPhotoInputRef.current) {
+                                                    locationPhotoInputRef.current.value = "";
+                                                }
+                                                setError("");
+                                            }}
+                                        >
+                                            Hapus foto lokasi
+                                        </button>
+                                    )}
+                                    {photoError && (
+                                        <p className="field-error" role="alert">
+                                            ⚠️ {photoError}
+                                        </p>
+                                    )}
+                                </div>
 
                                 {!isLost &&
                                     renderField(

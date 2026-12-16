@@ -333,6 +333,7 @@ export default function UserDashboard() {
         tanggal: report.tanggalKejadian || report.tanggal_kejadian,
         waktu: report.waktuKejadian || report.waktu_kejadian,
         foto: report.foto || report.foto_path || "",
+        fotoLokasi: report.fotoLokasi || report.foto_lokasi_path || "",
         deskripsi: [
             report.merekModel || report.merek_model,
             report.warna,
@@ -354,9 +355,12 @@ export default function UserDashboard() {
             }),
             kategori: report.kategori,
             lokasi: report.lokasi,
+            detailLokasi: report.detail_lokasi || "",
+            ruangan: report.ruangan || "",
             tanggal: report.tanggal_kejadian,
             waktu: report.waktu_kejadian,
             foto: report.foto_path,
+            fotoLokasi: report.foto_lokasi_path || "",
             deskripsi: [
                 report.merek_model,
                 report.warna,
@@ -378,6 +382,7 @@ export default function UserDashboard() {
     const handleSubmitReport = async (payload) => {
         try {
             const foto = await fileToDataUrl(payload.foto);
+            const fotoLokasi = await fileToDataUrl(payload.fotoLokasi);
 
             // Jika sedang mengedit laporan
             if (editingReport) {
@@ -409,6 +414,7 @@ export default function UserDashboard() {
                         body: JSON.stringify({
                             ...payload,
                             foto,
+                            fotoLokasi,
                         }),
                     }
                 );
@@ -426,6 +432,7 @@ export default function UserDashboard() {
                     ...currentReport,
                     ...payload,
                     foto,
+                    fotoLokasi,
                     id: editingReport.id,
                     status: currentReport.status,
                     dibuatPada: currentReport.dibuatPada,
@@ -466,6 +473,7 @@ export default function UserDashboard() {
                 body: JSON.stringify({
                     ...payload,
                     foto,
+                    fotoLokasi,
                 }),
             });
 
@@ -481,6 +489,7 @@ export default function UserDashboard() {
             const report = {
                 ...payload,
                 foto,
+                fotoLokasi,
                 id: result.id,
                 status: result.status,
                 jenisLaporan: result.jenis_laporan,
