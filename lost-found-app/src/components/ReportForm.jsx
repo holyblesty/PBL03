@@ -660,6 +660,169 @@ const signatureFields = isLost
                 </p>
             </div>
 
+            {page === "pilihan" && (
+                <section
+                    aria-label="Petunjuk cara melaporkan barang"
+                    style={{
+                        background: "#FFFFFF",
+                        border: "1px solid #E2E8F0",
+                        borderRadius: "16px",
+                        padding: "22px",
+                        marginBottom: "22px",
+                        boxShadow: "0 4px 14px rgba(15, 23, 42, 0.05)",
+                    }}
+                >
+                    <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "20px" }}>
+                        <div
+                            aria-hidden="true"
+                            style={{
+                                width: "42px",
+                                height: "42px",
+                                borderRadius: "12px",
+                                background: "#111827",
+                                color: "#FBBF24",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                fontSize: "21px",
+                                fontWeight: 800,
+                                flexShrink: 0,
+                            }}
+                        >
+                            ?
+                        </div>
+                        <div>
+                            <span style={{
+                                display: "block",
+                                color: "#B7791F",
+                                fontSize: "10px",
+                                fontWeight: 800,
+                                letterSpacing: "1.3px",
+                                marginBottom: "3px",
+                            }}>
+                                PANDUAN SINGKAT
+                            </span>
+                            <h2 style={{ margin: 0, fontSize: "18px", fontWeight: 800, color: "#111827" }}>
+                                Bagaimana cara melapor?
+                            </h2>
+                            <p style={{ margin: "4px 0 0", color: "#64748B", fontSize: "13px", lineHeight: 1.5 }}>
+                                Ikuti empat langkah mudah agar laporanmu tercatat.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div
+                        style={{
+                            display: "grid",
+                            gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
+                            gap: "12px",
+                        }}
+                    >
+                        {[
+                            {
+                                number: "01",
+                                title: "Pilih laporan",
+                                description: "Tentukan apakah kamu kehilangan atau menemukan barang.",
+                            },
+                            {
+                                number: "02",
+                                title: "Isi formulir",
+                                description: "Lengkapi data diri dan informasi barang dengan benar.",
+                            },
+                            {
+                                number: "03",
+                                title: "Tanda tangan",
+                                description: "Bubuhkan tanda tangan sesuai jenis laporan.",
+                            },
+                            {
+                                number: "04",
+                                title: "Pantau laporan",
+                                description: "Cek perkembangan laporan melalui menu Riwayat.",
+                            },
+                        ].map((step) => (
+                            <div
+                                key={step.number}
+                                style={{
+                                    position: "relative",
+                                    minHeight: "112px",
+                                    padding: "15px",
+                                    borderRadius: "12px",
+                                    background: "#F8FAFC",
+                                    border: "1px solid #E8EDF3",
+                                }}
+                            >
+                                <span style={{
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    minWidth: "34px",
+                                    height: "27px",
+                                    padding: "0 7px",
+                                    borderRadius: "7px",
+                                    background: "#FEF3C7",
+                                    color: "#92400E",
+                                    fontSize: "11px",
+                                    fontWeight: 800,
+                                    marginBottom: "12px",
+                                }}>
+                                    {step.number}
+                                </span>
+                                <strong style={{
+                                    display: "block",
+                                    color: "#1F2937",
+                                    fontSize: "13px",
+                                    fontWeight: 750,
+                                    marginBottom: "5px",
+                                }}>
+                                    {step.title}
+                                </strong>
+                                <span style={{
+                                    display: "block",
+                                    color: "#64748B",
+                                    fontSize: "12px",
+                                    lineHeight: 1.55,
+                                }}>
+                                    {step.description}
+                                </span>
+                            </div>
+                        ))}
+                    </div>
+
+                    <div
+                        style={{
+                            display: "flex",
+                            alignItems: "flex-start",
+                            gap: "11px",
+                            marginTop: "14px",
+                            padding: "13px 15px",
+                            borderRadius: "11px",
+                            background: "#FFFBEB",
+                            border: "1px solid #FDE68A",
+                        }}
+                    >
+                        <span aria-hidden="true" style={{
+                            width: "30px",
+                            height: "30px",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            flexShrink: 0,
+                            borderRadius: "9px",
+                            background: "#FDE68A",
+                            fontSize: "16px",
+                        }}>
+                            📦
+                        </span>
+                        <p style={{ margin: 0, color: "#78350F", fontSize: "12px", lineHeight: 1.6 }}>
+                            <strong style={{ display: "block", marginBottom: "2px", fontSize: "12px" }}>
+                                Penting untuk laporan penemuan
+                            </strong>
+                            Barang yang ditemukan wajib dibawa ke Pos Pamdal. Isi formulir di hadapan Pamdal dan lengkapi tanda tangan pelapor serta Pamdal.
+                        </p>
+                    </div>
+                </section>
+            )}
+
             {page === "pilihan" ? (
                 <section className="report-card">
                     <header className="report-header">
