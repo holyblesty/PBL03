@@ -199,6 +199,9 @@ export default function UserDashboard() {
 
     // State data API
     const [apiReports, setApiReports] = useState([]);
+    const [historyApiReports, setHistoryApiReports] = useState([]);
+    const [historyLoading, setHistoryLoading] = useState(false);
+    const [historyError, setHistoryError] = useState("");
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
@@ -248,20 +251,55 @@ export default function UserDashboard() {
         }
     };
 
+    // Mengambil seluruh riwayat milik Civitas dari database, termasuk status nonpublik.
+    const fetchHistoryReports = async () => {
+        setHistoryLoading(true);
+        try {
+            const response = await fetch(`${API_URL}/riwayat`, {
+                headers: {
+                    Accept: "application/json",
+                    Authorization: `Bearer ${getToken() || ""}`,
+                },
+            });
+            const data = await readApiResponse(response);
+
+            if (!response.ok) {
+                throw new Error(data.message || "Gagal mengambil riwayat laporan.");
+            }
+            if (!Array.isArray(data)) {
+                throw new Error("Format riwayat laporan dari server tidak valid.");
+            }
+
+            setHistoryApiReports(data);
+            setHistoryError("");
+            return data;
+        } catch (err) {
+            setHistoryError(err.message || "Riwayat laporan gagal dimuat.");
+            throw err;
+        } finally {
+            setHistoryLoading(false);
+        }
+    };
+
     useEffect(() => {
         fetchReports().catch(() => {
             // Pesan error sudah diatur di fetchReports
         });
+        fetchHistoryReports().catch(() => {
+            // Pesan error sudah diatur di fetchHistoryReports
+        });
     }, []);
 
-    // Menyesuaikan format laporan localStorage
-    const reportsForDisplay = userReports.map((report) => ({
+    // Status riwayat selalu mengikuti data terbaru dari database.
+    const historyReports = historyApiReports.map((report) => ({
         ...report,
+        id: report.id_laporan || report.id,
         jenis: getReportType(report),
-        tanggal: report.tanggalKejadian || report.tanggal,
-        waktu: report.waktuKejadian || report.waktu,
+        tanggal: report.tanggalKejadian || report.tanggal_kejadian,
+        waktu: report.waktuKejadian || report.waktu_kejadian,
+        foto: report.foto || report.foto_path || "",
         deskripsi: [
-            report.merekModel,
+            report.merekModel || report.merek_model,
             report.warna,
             report.deskripsi,
             report.kronologi,
@@ -269,8 +307,6 @@ export default function UserDashboard() {
             .filter(Boolean)
             .join(" • "),
     }));
-
-    const historyReports = reportsForDisplay;
 
     // Mengubah format data API
     const activeReports = apiReports
@@ -310,7 +346,7 @@ export default function UserDashboard() {
 
             // Jika sedang mengedit laporan
             if (editingReport) {
-                const currentReport = userReports.find(
+                const currentReport = historyReports.find(
                     (item) => String(item.id) === String(editingReport.id)
                 );
 
@@ -370,10 +406,10 @@ export default function UserDashboard() {
 
                 // Mengambil ulang katalog dari database
                 try {
-                    await fetchReports();
+                    await Promise.all([fetchReports(), fetchHistoryReports()]);
                 } catch (refreshError) {
                     console.error(
-                        "Laporan berhasil diperbarui, tetapi katalog gagal dimuat ulang:",
+                        "Laporan berhasil diperbarui, tetapi data gagal dimuat ulang:",
                         refreshError
                     );
                 }
@@ -434,10 +470,10 @@ export default function UserDashboard() {
             // Memperbarui katalog.
             // Kegagalan refresh tidak membatalkan POST yang sudah berhasil.
             try {
-                await fetchReports();
+                await Promise.all([fetchReports(), fetchHistoryReports()]);
             } catch (refreshError) {
                 console.error(
-                    "Laporan tersimpan, tetapi katalog gagal diperbarui:",
+                    "Laporan tersimpan, tetapi data gagal diperbarui:",
                     refreshError
                 );
             }
@@ -521,6 +557,12 @@ export default function UserDashboard() {
     const handleNavigate = (tab) => {
         setActiveTab(tab);
         setSelectedItem(null);
+
+        if (tab === "riwayat-laporan") {
+            fetchHistoryReports().catch(() => {
+                // Pesan error sudah diatur di fetchHistoryReports
+            });
+        }
 
         if (mainRef.current) {
             mainRef.current.scrollTo({
@@ -662,11 +704,19 @@ export default function UserDashboard() {
 
         if (activeTab === "riwayat-laporan") {
             return (
-                <RiwayatLaporan
-                    reports={historyReports}
-                    onEdit={handleEditReport}
-                    onDelete={handleDeleteReport}
-                />
+                <>
+                    {historyLoading && (
+                        <p style={{ color: "#64748B" }}>Memuat riwayat laporan...</p>
+                    )}
+                    {historyError && (
+                        <p style={{ color: "#DC2626" }}>{historyError}</p>
+                    )}
+                    <RiwayatLaporan
+                        reports={historyReports}
+                        onEdit={handleEditReport}
+                        onDelete={handleDeleteReport}
+                    />
+                </>
             );
         }
 
