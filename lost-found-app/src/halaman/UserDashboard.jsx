@@ -5,6 +5,8 @@
  */
 
 import React, { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { logout } from "../data/auth";
 import UserSidebar from "../components/UserSidebar";
 import UserNavbar from "../components/UserNavbar";
 import ReportForm from "../components/ReportForm";
@@ -179,6 +181,8 @@ const isReportEditable = (report) => {
 };
 
 export default function UserDashboard() {
+    const navigate = useNavigate();
+
     const [activeTab, setActiveTab] = useState("dashboard");
     const [settings, setSettings] = useState(loadSettings);
     const [profile, setProfile] = useState(loadProfile);
@@ -573,6 +577,18 @@ export default function UserDashboard() {
 
             throw new Error(message);
         }
+    };
+
+    // Logout akun Civitas
+    const handleLogout = () => {
+        const confirmed = window.confirm(
+            "Apakah kamu yakin ingin keluar dari akun?"
+        );
+
+        if (!confirmed) return;
+
+        logout();
+        navigate("/login", { replace: true });
     };
 
     // Reset filter
@@ -1102,6 +1118,7 @@ export default function UserDashboard() {
                     setSidebarCollapsed((prev) => !prev)
                 }
                 setActiveTab={handleNavigate}
+                onLogout={handleLogout}
             />
 
             <main
