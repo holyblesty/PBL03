@@ -202,6 +202,14 @@ export default function UserDashboard() {
     const [historyApiReports, setHistoryApiReports] = useState([]);
     const [historyLoading, setHistoryLoading] = useState(false);
     const [historyError, setHistoryError] = useState("");
+    const [notifications, setNotifications] = useState([]);
+    const [readNotificationIds, setReadNotificationIds] = useState(() => {
+        try {
+            return JSON.parse(localStorage.getItem("lost_found_read_notifications") || "[]");
+        } catch {
+            return [];
+        }
+    });
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
@@ -281,6 +289,28 @@ export default function UserDashboard() {
         }
     };
 
+    // Mengambil notifikasi konfirmasi Pamdal dari database.
+    const fetchNotifications = async () => {
+        const response = await fetch("http://localhost:2222/api/notifikasi", {
+            headers: {
+                Accept: "application/json",
+                Authorization: `Bearer ${getToken() || ""}`,
+            },
+        });
+        const data = await readApiResponse(response);
+        if (!response.ok) throw new Error(data.message || "Gagal mengambil notifikasi.");
+        if (!Array.isArray(data)) throw new Error("Format notifikasi dari server tidak valid.");
+        setNotifications(data);
+        return data;
+    };
+
+    const handleReadNotifications = () => {
+        const ids = notifications.map((item) => String(item.id));
+        const updatedIds = [...new Set([...readNotificationIds, ...ids])];
+        setReadNotificationIds(updatedIds);
+        localStorage.setItem("lost_found_read_notifications", JSON.stringify(updatedIds));
+    };
+
     useEffect(() => {
         fetchReports().catch(() => {
             // Pesan error sudah diatur di fetchReports
@@ -288,6 +318,11 @@ export default function UserDashboard() {
         fetchHistoryReports().catch(() => {
             // Pesan error sudah diatur di fetchHistoryReports
         });
+        fetchNotifications().catch((err) => console.error("Notifikasi gagal dimuat:", err));
+        const notificationInterval = window.setInterval(() => {
+            fetchNotifications().catch((err) => console.error("Notifikasi gagal diperbarui:", err));
+        }, 15000);
+        return () => window.clearInterval(notificationInterval);
     }, []);
 
     // Status riwayat selalu mengikuti data terbaru dari database.
@@ -1195,6 +1230,11 @@ export default function UserDashboard() {
                 <UserNavbar
                     profile={profile}
                     onNavigate={handleNavigate}
+                    notifications={notifications.map((item) => ({
+                        ...item,
+                        unread: !readNotificationIds.includes(String(item.id)),
+                    }))}
+                    onReadNotifications={handleReadNotifications}
                 />
 
                 <div
