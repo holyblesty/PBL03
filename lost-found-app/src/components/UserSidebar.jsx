@@ -121,8 +121,8 @@ export default function UserSidebar({ activeTab, setActiveTab, collapsed = false
 
     return (
         <aside style={{
-            width: collapsed ? '4.75rem' : '16.875rem',
-            minWidth: collapsed ? '4.75rem' : '16.875rem',
+            width: collapsed ? '4.75rem' : '18.75rem',
+            minWidth: collapsed ? '4.75rem' : '18.75rem',
             flexShrink: 0,
             overflow: 'hidden',
             transition: 'width 0.25s ease, min-width 0.25s ease',
