@@ -20,7 +20,6 @@ function LandingPage() {
 
             <div className="hero-actions">
               <a href="/login" className="btn-primary">Masuk ke Akun</a>
-              <a href="/register" className="btn-outline">Daftar Akun Civitas Kampus</a>
             </div>
           </section>
 

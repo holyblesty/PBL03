@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
 
 const API_URL = 'http://localhost:2222/api';
@@ -197,15 +197,6 @@ export default function Login() {
             </form>
 
             <div className="auth-footer">
-                {!isPamdal && (
-                    <p>
-                        Belum memiliki akun?{' '}
-                        <Link to="/register" className="auth-link">
-                            Daftar di sini
-                        </Link>
-                    </p>
-                )}
-
                 <small className="pamdal-info">
                     Akun Admin/Pamdal digunakan untuk keperluan pengelolaan sistem.
                 </small>

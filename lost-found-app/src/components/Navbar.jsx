@@ -11,7 +11,6 @@ function Navbar() {
 
       <div className="top-navbar-actions">
         <a href="/login" className="top-navbar-btn top-navbar-btn-outline">Masuk</a>
-        <a href="/register" className="top-navbar-btn top-navbar-btn-dark">Daftar</a>
       </div>
     </nav>
   );
