@@ -6,7 +6,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { logout } from "../data/auth";
+import { getToken, logout } from "../data/auth";
 import UserSidebar from "../components/UserSidebar";
 import UserNavbar from "../components/UserNavbar";
 import ReportForm from "../components/ReportForm";
@@ -23,8 +23,8 @@ import {
 } from "../utils/akun";
 import "../App.css";
 
-const API_URL = "http://localhost:5000/api/laporan";
-const PASSWORD_API_URL = "http://localhost:5000/api/pengguna/kata-sandi";
+const API_URL = "http://localhost:2222/api/laporan";
+const PASSWORD_API_URL = "http://localhost:2222/api/ubah-password";
 const REPORTS_STORAGE_KEY = "lost_found_user_reports";
 
 const KATEGORI_OPTIONS = [
@@ -214,6 +214,9 @@ export default function UserDashboard() {
             const response = await fetch(API_URL, {
                 headers: {
                     Accept: "application/json",
+                    ...(getToken()
+                        ? { Authorization: `Bearer ${getToken()}` }
+                        : {}),
                 },
             });
 
@@ -273,6 +276,7 @@ export default function UserDashboard() {
     const activeReports = apiReports
         .map((report) => ({
             ...report,
+            id: report.id_laporan,
             namaBarang: report.nama_barang,
             jenis: getReportType({
                 jenisLaporan: report.jenis_laporan,
@@ -329,6 +333,7 @@ export default function UserDashboard() {
                         headers: {
                             "Content-Type": "application/json",
                             Accept: "application/json",
+                            Authorization: `Bearer ${getToken() || ""}`,
                         },
                         body: JSON.stringify({
                             ...payload,
@@ -385,6 +390,7 @@ export default function UserDashboard() {
                 headers: {
                     "Content-Type": "application/json",
                     Accept: "application/json",
+                    Authorization: `Bearer ${getToken() || ""}`,
                 },
                 body: JSON.stringify({
                     ...payload,
@@ -558,6 +564,7 @@ export default function UserDashboard() {
                 method: "PUT",
                 headers: {
                     "Content-Type": "application/json",
+                    Authorization: `Bearer ${getToken() || ""}`,
                 },
                 body: JSON.stringify(payload),
             });
