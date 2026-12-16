@@ -45,6 +45,26 @@ export default function UserSidebar({ activeTab, setActiveTab, collapsed = false
                     <circle cx="12" cy="12" r="9" />
                 </svg>
             )
+        },
+        {
+            id: 'profil',
+            name: 'Profil Saya',
+            icon: (color) => (
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M5 21a7 7 0 0 1 14 0" />
+                </svg>
+            )
+        },
+        {
+            id: 'pengaturan',
+            name: 'Pengaturan',
+            icon: (color) => (
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="12" cy="12" r="3" />
+                    <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.7 2.94-.08-.02a1.7 1.7 0 0 0-1.76.7l-.05.08h-3.4l-.03-.09a1.7 1.7 0 0 0-1.42-1.13l-.1-.01-1.7-2.94.07-.07a1.7 1.7 0 0 0 .34-1.88l-.04-.09-1.7-2.94.08-.05a1.7 1.7 0 0 0 .7-1.76l-.02-.1 1.7-2.94.09.03a1.7 1.7 0 0 0 1.88-.34l.06-.06h3.4l.05.08a1.7 1.7 0 0 0 1.76.7l.1-.02 1.7 2.94-.07.07a1.7 1.7 0 0 0-.34 1.88l.04.09z" />
+                </svg>
+            )
         }
     ];
 
