@@ -71,8 +71,7 @@ export default function PengambilanCari({ pesan, daftarAktif, filter, setFilter,
               return (
                 <article
                   className={`bh-card${bisaDiambil ? ' pilih' : ''}`}
-                  key={b.id}
-                  onClick={bisaDiambil ? () => onPilih(b) : undefined}
+                                    key={b.idDb ? `db-${b.idDb}` : b.id}
                 >
                   <div className="bh-photo">
                     <span className="bh-badge">{b.status}</span>
@@ -92,9 +91,9 @@ export default function PengambilanCari({ pesan, daftarAktif, filter, setFilter,
                       {b.lokasi}
                     </div>
                     <div className="bh-meta">{b.tanggal} · Penemu: {b.penemu}</div>
-                    <button type="button" className="bh-btn" disabled={!bisaDiambil}>
-                      {bisaDiambil ? 'Pilih Barang' : 'Belum bisa diambil'}
-                    </button>
+                    <button type="button" className="bh-btn" disabled={!bisaDiambil} onClick={() => onPilih(b)}>
+  {bisaDiambil ? 'Pilih Barang' : 'Belum bisa diambil'}
+</button>
                     {!bisaDiambil && (
                       <span className="bh-note">Barang belum diterima di Pos Pamdal / belum dipublikasikan.</span>
                     )}
