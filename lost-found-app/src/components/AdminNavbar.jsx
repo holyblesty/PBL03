@@ -175,11 +175,9 @@ function AdminNavbar() {
           type="button"
           onMouseEnter={() => setIsHoveredAdd(true)}
           onMouseLeave={() => setIsHoveredAdd(false)}
-          onClick={() =>
-            window.alert(
-              'Form Buat Laporan akan dihubungkan setelah halaman formulir Pamdal dibuat.'
-            )
-          }
+                    onClick={() => {
+            window.location.href = '/buat-laporan';
+          }}
           style={{
             display: 'flex',
             alignItems: 'center',
