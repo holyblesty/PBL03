@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import AdminNavbar from '../components/AdminNavbar';
 import AdminSidebar from '../components/AdminSidebar';
-import barangTemuan from '../data/barangTemuan';
+import useBarangTemuan from '../data/useBarangTemuan';
 import { bacaDaftar } from '../utils/pengambilan';
 import '../App.css';
 import './AdminBarangHilang.css';
@@ -47,12 +47,13 @@ export default function AdminBarangTemuan() {
 
   // Barang yang sudah diambil pemiliknya tidak ditampilkan lagi di daftar ini
   // (datanya pindah ke Riwayat Laporan).
+  const barangTemuan = useBarangTemuan();
   const daftarAktif = useMemo(() => {
     const dikembalikan = bacaDaftar('barangDikembalikan');
     return barangTemuan.filter(
-      (b) => b.status !== 'Dikembalikan' && !dikembalikan.includes(b.id)
+      (b) => b.status !== 'Dikembalikan' && !dikembalikan.includes(b.idDb ? `db-${b.idDb}` : b.id)
     );
-  }, []);
+  }, [barangTemuan]);
 
   const kategoriList = useMemo(() => [...new Set(daftarAktif.map((b) => b.kategori))], [daftarAktif]);
   const lokasiList = useMemo(() => [...new Set(daftarAktif.map((b) => b.lokasi))], [daftarAktif]);
@@ -119,11 +120,17 @@ export default function AdminBarangTemuan() {
             {items.length === 0 && <div className="bh-empty">Tidak ada laporan yang cocok dengan filter.</div>}
 
             {items.map((b) => (
-              <article className="bh-card" key={b.id}>
+              <article className="bh-card" key={b.idDb ? `db-${b.idDb}` : b.id}>
                 <div className="bh-photo">
                   <span className="bh-badge">{b.status}</span>
-                  <ItemIcon kategori={b.kategori} />
-                  <small>[ foto barang ]</small>
+                  {b.foto ? (
+                    <img src={b.foto} alt={b.nama} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                  ) : (
+                    <>
+                      <ItemIcon kategori={b.kategori} />
+                      <small>[ foto barang ]</small>
+                    </>
+                  )}
                 </div>
 
                 <div className="bh-body">
