@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import AdminNavbar from '../components/AdminNavbar';
 import AdminSidebar from '../components/AdminSidebar';
 import StepperPengambilan from '../components/pengambilan/StepperPengambilan';
@@ -6,13 +6,15 @@ import PengambilanCari from '../components/pengambilan/PengambilanCari';
 import PengambilanVerifikasi, { PERTANYAAN } from '../components/pengambilan/PengambilanVerifikasi';
 import PengambilanForm from '../components/pengambilan/PengambilanForm';
 import PengambilanBerhasil from '../components/pengambilan/PengambilanBerhasil';
-import barangTemuan from '../data/barangTemuan';
+import useBarangTemuan from '../data/useBarangTemuan';
 import { ambilDetail } from '../data/detailBarang';
-import { getLoginUser } from '../data/auth';
+import { getLoginUser, getToken } from '../data/auth';
 import { bacaDaftar } from '../utils/pengambilan';
 import '../App.css';
 import './AdminBarangHilang.css';
 import './PengambilanBarang.css';
+
+const API_BASE = 'http://localhost:2222/api/pamdal';
 
 const JUDUL = {
   1: 'Pengambilan Barang',
@@ -23,6 +25,19 @@ const JUDUL = {
 
 const FORM_KOSONG = { nama: '', instansi: '', nik: '', hp: '' };
 const FILTER_KOSONG = { search: '', kategori: '', lokasi: '', status: '' };
+const kunci = (b) => (b.idDb ? `db-${b.idDb}` : b.id);
+
+// Kirim status "Dikembalikan" ke database (barang hilang dari katalog publik)
+const kirimDikembalikan = (idLaporan, data) =>
+  fetch(`${API_BASE}/laporan/${idLaporan}/dikembalikan`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      Authorization: `Bearer ${getToken() || ''}`,
+    },
+    body: JSON.stringify(data),
+  });
 
 // Halaman pengatur alur. Tampilan tiap langkah ada di components/pengambilan/.
 export default function PengambilanBarang() {
@@ -54,6 +69,30 @@ export default function PengambilanBarang() {
 
   const detail = useMemo(() => (barang ? ambilDetail(barang) : null), [barang]);
 
+  // Sinkronkan pengambilan lama yang baru tercatat di browser ke database
+  // (barang dari database yang sudah diambil tetapi statusnya belum berubah).
+  useEffect(() => {
+    const tertunda = bacaDaftar('barangDikembalikan').filter((k) => String(k).startsWith('db-'));
+    if (tertunda.length === 0) return;
+    const riwayat = bacaDaftar('riwayatPengambilan');
+
+    tertunda.forEach((k) => {
+      const idLaporan = Number(String(k).slice(3));
+      if (!idLaporan) return;
+      const catat = [...riwayat].reverse().find(
+        (r) => String(r.kode).startsWith('LF-T') && Number(String(r.kode).replace(/\D/g, '')) === idLaporan
+      );
+      if (!catat) return;
+      kirimDikembalikan(idLaporan, {
+        pengambil: catat.pengambil,
+        nik: catat.nik,
+        hp: catat.hp,
+        instansi: catat.instansi,
+        catatan: catat.catatan,
+      }).catch(() => {});
+    });
+  }, []);
+
   const kelengkapan = [
     { label: 'Foto bukti terunggah', ok: Boolean(foto) },
     { label: 'Tanda tangan pengambil', ok: Boolean(ttdPengambil) },
@@ -79,10 +118,9 @@ export default function PengambilanBarang() {
   };
 
   /* ----- Langkah 1 ----- */
-  // Sama seperti Daftar Barang Temuan: barang yang sudah dikembalikan tidak ditampilkan lagi
-  const daftarAktif = useMemo(
-    () => barangTemuan.filter((b) => b.status !== 'Dikembalikan' && !dikembalikan.includes(b.id)),
-    [dikembalikan]
+  const barangTemuan = useBarangTemuan();
+  const daftarAktif = barangTemuan.filter(
+    (b) => b.status !== 'Dikembalikan' && !dikembalikan.includes(kunci(b))
   );
 
   const pilihBarang = (b) => {
@@ -123,12 +161,32 @@ export default function PengambilanBarang() {
   };
 
   /* ----- Langkah 3 ----- */
-  const simpan = () => {
+  const simpan = async () => {
     if (!form.nama.trim() || !form.nik.trim() || !form.hp.trim()) {
       setErrForm('Nama, nomor identitas, dan No HP pengambil wajib diisi.');
       return;
     }
     setErrForm('');
+
+    // Barang dari database: ubah status jadi Dikembalikan agar hilang dari katalog publik
+    const idLaporan = barang.idDb || barang.id_laporan;
+    if (idLaporan) {
+      try {
+        const response = await kirimDikembalikan(idLaporan, {
+          pengambil: form.nama.trim(),
+          nik: form.nik.trim(),
+          hp: form.hp.trim(),
+          instansi: form.instansi.trim(),
+          catatan: catatan.trim(),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.message || 'Pengambilan gagal disimpan ke database.');
+      } catch (err) {
+        setErrForm(err.message || 'Tidak dapat terhubung ke server.');
+        return;
+      }
+    }
+
     const sekarang = new Date();
     const catat = {
       kode: barang.id,
@@ -148,7 +206,7 @@ export default function PengambilanBarang() {
       const riwayat = bacaDaftar('riwayatPengambilan');
       riwayat.push(catat);
       localStorage.setItem('riwayatPengambilan', JSON.stringify(riwayat));
-      const baru = [...dikembalikan, barang.id];
+      const baru = [...dikembalikan, kunci(barang)];
       localStorage.setItem('barangDikembalikan', JSON.stringify(baru));
       setDikembalikan(baru);
     } catch (err) {
