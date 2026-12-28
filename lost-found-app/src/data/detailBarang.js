@@ -9,7 +9,7 @@ const DETAIL_BARANG = {
 
 // Gabungkan data dasar barang (barangTemuan) dengan detail tambahan
 export function ambilDetail(barang) {
-  const extra = DETAIL_BARANG[barang.id] || {};
+    const extra = barang.idDb ? {} : DETAIL_BARANG[barang.id] || {};
   return {
     kategori: barang.kategori,
     lokasiSimpan: 'Pos Pamdal',
