@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import AdminNavbar from '../components/AdminNavbar';
 import AdminSidebar from '../components/AdminSidebar';
-import barangHilang from "../data/baranghilang";
+import useBarangHilang from '../data/useBarangHilang';
 import '../App.css';
 import './AdminBarangHilang.css';
 
@@ -38,9 +38,10 @@ export default function AdminBarangHilang() {
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState(null);
 
-  const kategoriList = useMemo(() => [...new Set(barangHilang.map((b) => b.kategori))], []);
-  const lokasiList = useMemo(() => [...new Set(barangHilang.map((b) => b.lokasi))], []);
-  const statusList = useMemo(() => [...new Set(barangHilang.map((b) => b.status))], []);
+    const barangHilang = useBarangHilang();
+  const kategoriList = [...new Set(barangHilang.map((b) => b.kategori))];
+  const lokasiList = [...new Set(barangHilang.map((b) => b.lokasi))];
+  const statusList = [...new Set(barangHilang.map((b) => b.status))];
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -51,7 +52,7 @@ export default function AdminBarangHilang() {
         (!lokasi || b.lokasi === lokasi) &&
         (!status || b.status === status)
     );
-  }, [search, kategori, lokasi, status]);
+   }, [barangHilang, search, kategori, lokasi, status]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / ITEMS_PER_PAGE));
   const currentPage = Math.min(page, totalPages);
@@ -103,11 +104,17 @@ export default function AdminBarangHilang() {
             {items.length === 0 && <div className="bh-empty">Tidak ada laporan yang cocok dengan filter.</div>}
 
             {items.map((b) => (
-              <article className="bh-card" key={b.id}>
+                            <article className="bh-card" key={b.idDb ? `db-${b.idDb}` : b.id}>
                 <div className="bh-photo">
                   <span className="bh-badge">{b.status}</span>
-                  <ItemIcon kategori={b.kategori} />
-                  <small>[ foto barang ]</small>
+                                   {b.foto ? (
+                    <img src={b.foto} alt={b.nama} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                  ) : (
+                    <>
+                      <ItemIcon kategori={b.kategori} />
+                      <small>[ foto barang ]</small>
+                    </>
+                  )}
                 </div>
 
                 <div className="bh-body">
