@@ -1,0 +1,100 @@
+/* Tombol menu: hanya muncul di layar kecil */
+.lf-menu-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border: 2px solid #111827;
+  border-radius: 8px;
+  background-color: #FFFFFF;
+  color: #111827;
+  cursor: pointer;
+}
+
+.lf-menu-btn:focus-visible {
+  outline: 3px solid #F59E0B;
+  outline-offset: 2px;
+}
+
+/* Layar tablet dan HP: sidebar menjadi menu geser dari kiri */
+@media (max-width: 900px) {
+  .lf-menu-btn {
+    display: inline-flex;
+  }
+
+  .admin-container > aside {
+    position: fixed !important;
+    top: 0;
+    left: 0;
+    z-index: 1001;
+    width: 270px !important;
+    min-width: 270px !important;
+    max-width: 85vw;
+    height: 100vh !important;
+    transform: translateX(-100%);
+    transition: transform 0.25s ease;
+  }
+
+  body.lf-menu-open .admin-container > aside {
+    transform: translateX(0);
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.4);
+  }
+
+  .lf-menu-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background-color: rgba(17, 24, 39, 0.55);
+  }
+
+  .admin-main {
+    width: 100%;
+  }
+}
+
+/* HP: rapikan bar atas admin supaya semua tombol muat di layar */
+@media (max-width: 600px) {
+  .admin-main > header {
+    padding: 10px 12px !important;
+    gap: 8px !important;
+  }
+
+  /* kotak pencarian mengisi sisa ruang */
+  .admin-main > header > div:has(> input[type="search"]) {
+    flex: 1 1 auto;
+    width: auto !important;
+    min-width: 0;
+  }
+
+  /* kelompok tombol di kanan dibuat lebih ringkas */
+  .admin-main > header > div:has(> button) {
+    gap: 8px !important;
+    margin-left: auto !important;
+    flex-shrink: 0;
+  }
+
+  /* "BUAT LAPORAN" menjadi tombol "+" saja */
+  .admin-main > header > div:has(> button) > button:first-child {
+    font-size: 0 !important;
+    padding: 0 !important;
+    width: 44px;
+    height: 44px;
+    justify-content: center;
+  }
+
+  .admin-main > header > div:has(> button) > button:first-child > span {
+    font-size: 20px;
+  }
+
+  /* garis pembatas kecil disembunyikan */
+  .admin-main > header [style*="width: 1px"] {
+    display: none !important;
+  }
+
+  /* di tombol profil, tampilkan foto/inisial saja */
+  .admin-main > header button[aria-label^="Buka pilihan foto"] > div:first-child {
+    display: none !important;
+  }
+}

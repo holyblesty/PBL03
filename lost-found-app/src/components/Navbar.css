@@ -1,0 +1,99 @@
+/* Navbar sesuai desain 02_login: putih, logo, tombol Masuk + Daftar */
+.lf-navbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.75rem 2rem;
+  background-color: #FFFFFF;
+  border-bottom: 2px solid #111827;
+}
+
+.lf-navbar__brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: #111827;
+  text-decoration: none;
+}
+
+.lf-navbar__logo {
+  display: inline-block;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+}
+
+.lf-navbar__logo-img {
+  display: block;
+  height: 2.75rem;
+  width: auto;
+}
+
+.lf-navbar__title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+.lf-navbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.lf-navbar__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.lf-navbar__btn--outline {
+  background-color: #FFFFFF;
+  color: #111827;
+  border: 2px solid #111827;
+}
+
+.lf-navbar__btn--outline:hover {
+  background-color: #111827;
+  color: #FFFFFF;
+}
+
+.lf-navbar__btn--dark {
+  background-color: #111827;
+  color: #FBBF24;
+  border: 2px solid #111827;
+}
+
+.lf-navbar__btn--dark:hover {
+  background-color: #1F2937;
+  border-color: #1F2937;
+}
+
+.lf-navbar__btn:focus-visible,
+.lf-navbar__brand:focus-visible {
+  outline: 3px solid #F59E0B;
+  outline-offset: 2px;
+}
+
+@media (max-width: 520px) {
+  .lf-navbar {
+    padding: 0.6rem 1rem;
+  }
+
+  .lf-navbar__title {
+    font-size: 1rem;
+  }
+
+  .lf-navbar__btn {
+    padding: 0 0.9rem;
+  }
+}
