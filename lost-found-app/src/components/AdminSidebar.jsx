@@ -125,6 +125,11 @@ function AdminSidebar() {
       }}
     >
       {/* Logo dan nama aplikasi */}
+      <img
+  src="/logo-icon.png"
+  alt="Logo Lost & Found"
+  style={{ width: '40px', height: '40px', objectFit: 'contain', flexShrink: 0, background: '#fff', borderRadius: '8px', padding: '2px' }}
+/>
       <div
         style={{
           display: 'flex',
