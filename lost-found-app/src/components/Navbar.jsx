@@ -1,19 +1,28 @@
-function Navbar() {
+import React from 'react';
+import { Link } from 'react-router-dom';
+import './Navbar.css';
+
+export default function Navbar() {
   return (
-    <nav className="top-navbar">
-      <a href="/" className="top-navbar-brand">
-        {/* TEMPAT LOGO: kalau logo sudah jadi, taruh di folder public lalu aktifkan baris di bawah */}
-        {/* <img src="/logo.png" alt="Logo" className="top-navbar-logo" /> */}
-        <span className="top-navbar-logo-slot"></span>
+    <header className="lf-navbar">
+      <Link to="/" className="lf-navbar__brand">
+        <svg
+          className="lf-navbar__logo"
+          width="32"
+          height="32"
+          viewBox="0 0 32 32"
+          aria-hidden="true"
+        >
+          <rect width="32" height="32" rx="8" fill="#FBBF24" />
+        </svg>
+        <span className="lf-navbar__title">Lost &amp; Found Kampus</span>
+      </Link>
 
-        <span className="top-navbar-title">Lost &amp; Found Kampus</span>
-      </a>
-
-      <div className="top-navbar-actions">
-        <a href="/login" className="top-navbar-btn top-navbar-btn-outline">Masuk</a>
-      </div>
-    </nav>
+      <nav className="lf-navbar__actions">
+        <Link to="/login" className="lf-navbar__btn lf-navbar__btn--outline">
+          Masuk
+        </Link>
+      </nav>
+    </header>
   );
 }
-
-export default Navbar;
