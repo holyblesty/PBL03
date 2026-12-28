@@ -67,7 +67,7 @@ function AdminSidebar() {
     {
       id: 'riwayat-laporan',
       name: 'Riwayat Laporan',
-            path: '/riwayat-laporan',
+      path: '/riwayat-laporan',
       icon: (
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
           <circle cx="12" cy="12" r="9" />
@@ -76,7 +76,7 @@ function AdminSidebar() {
       ),
     },
     {
-            id: 'pengaturan',
+      id: 'pengaturan',
       name: 'Pengaturan',
       path: '/pengaturan',
       icon: (
@@ -106,8 +106,8 @@ function AdminSidebar() {
   return (
     <aside
       style={{
-        width: '250px',
-        minWidth: '250px',
+        width: '285px',
+        minWidth: '285px',
         flexShrink: 0,
         minHeight: '100vh',
         height: '100vh',
@@ -151,7 +151,7 @@ function AdminSidebar() {
           <h2
             style={{
               margin: 0,
-              fontSize: '14px',
+              fontSize: '18px',
               lineHeight: 1.3,
               fontWeight: 800,
               color: '#FFFFFF',
@@ -163,7 +163,7 @@ function AdminSidebar() {
           <p
             style={{
               margin: 0,
-              fontSize: '8px',
+              fontSize: '10px',
               color: '#FBBF24',
               fontWeight: 700,
               letterSpacing: '0.5px',
@@ -195,15 +195,15 @@ function AdminSidebar() {
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: '9px',
-                minHeight: '35px',
+                gap: '12px',
+                minHeight: '46px',
                 padding: '8px 9px',
                 borderRadius: '6px',
                 boxSizing: 'border-box',
                 backgroundColor: isActive ? '#FBBF24' : 'transparent',
                 color: isActive ? '#111827' : '#CBD5E1',
                 textDecoration: 'none',
-                fontSize: '12px',
+                fontSize: '15px',
                 lineHeight: 1.35,
                 fontWeight: isActive ? 700 : 500,
                 transition: 'background-color 0.15s ease',
@@ -226,17 +226,25 @@ function AdminSidebar() {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  width: '14px',
-                  height: '14px',
+                  width: '32px',
+                  height: '32px',
                   flexShrink: 0,
+                  borderRadius: '10px',
+                  background: isActive
+                    ? 'linear-gradient(145deg, #374151, #111827)'
+                    : 'linear-gradient(145deg, #4B5563, #1F2937)',
+                  color: isActive ? '#FBBF24' : '#FDE68A',
+                  boxShadow:
+                    '0 4px 6px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.28), inset 0 -2px 0 rgba(0,0,0,0.35)',
                 }}
               >
                 {React.cloneElement(item.icon, {
-                  width: 14,
-                  height: 14,
-                  strokeWidth: 1.7,
+                  width: 18,
+                  height: 18,
+                  strokeWidth: 2,
                   strokeLinecap: 'round',
                   strokeLinejoin: 'round',
+                  style: { filter: 'drop-shadow(0 1px 1px rgba(0,0,0,0.6))' },
                 })}
               </span>
 
@@ -260,15 +268,15 @@ function AdminSidebar() {
           style={{
             display: 'flex',
             alignItems: 'center',
-            gap: '9px',
+            gap: '12px',
             width: '100%',
-            minHeight: '30px',
+            minHeight: '42px',
             padding: '7px 9px',
             border: 'none',
             borderRadius: '6px',
             backgroundColor: 'transparent',
             color: '#E2E8F0',
-            fontSize: '12px',
+            fontSize: '15px',
             fontWeight: 600,
             textAlign: 'left',
             cursor: 'pointer',
@@ -281,8 +289,8 @@ function AdminSidebar() {
           }}
         >
           <svg
-            width="14"
-            height="14"
+            width="20"
+            height="20"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
