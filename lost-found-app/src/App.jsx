@@ -13,6 +13,7 @@ import AdminDashboard from './pages/AdminDashboard';
 import AdminBarangHilang from './pages/AdminBarangHilang';
 import AdminBarangTemuan from './pages/AdminBarangTemuan';
 import KonfirmasiPenerimaan from './pages/KonfirmasiPenerimaan';
+import BuatLaporanPamdal from './pages/BuatLaporanPamdal';
 import PengambilanBarang from './pages/PengambilanBarang';
 import AdminRiwayatLaporan from './pages/AdminRiwayatLaporan';
 import Pengaturan from './pages/Pengaturan';
@@ -49,15 +50,15 @@ function App() {
             }
           />
 
-          {/* Halaman Login */}
+                    {/* Halaman Login */}
           <Route
-            path="/login"
-            element={
-              <main className="main-content">
-                <Login />
-              </main>
-            }
-          />
+  path="/login"
+  element={
+    <main className="login-page">
+      <Login />
+    </main>
+  }
+/>
 
           {/* Dashboard Civitas */}
           <Route
@@ -70,6 +71,7 @@ function App() {
           <Route path="/barang-hilang" element={<PamdalRoute><AdminBarangHilang /></PamdalRoute>} />
           <Route path="/barang-temuan" element={<PamdalRoute><AdminBarangTemuan /></PamdalRoute>} />
           <Route path="/konfirmasi-penerimaan" element={<PamdalRoute><KonfirmasiPenerimaan /></PamdalRoute>} />
+          <Route path="/buat-laporan" element={<PamdalRoute><BuatLaporanPamdal /></PamdalRoute>} />
           <Route path="/pengambilan-barang" element={<PamdalRoute><PengambilanBarang /></PamdalRoute>} />
           <Route path="/riwayat-laporan" element={<PamdalRoute><AdminRiwayatLaporan /></PamdalRoute>} />
           <Route path="/pengaturan" element={<PamdalRoute><Pengaturan /></PamdalRoute>} />
