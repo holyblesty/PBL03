@@ -1,6 +1,6 @@
-
 import React from 'react';
-
+import useBarangHilang from '../data/useBarangHilang';
+import useBarangTemuan from '../data/useBarangTemuan';
 const dummyStats = [
   {
     id: 'hilang',
@@ -29,6 +29,8 @@ const dummyStats = [
 ];
 
 function StatsGrid() {
+  const jumlahHilang = useBarangHilang().length;
+    const jumlahTemuan = useBarangTemuan().length;
   return (
     <div
       className="stats-grid"
@@ -39,7 +41,7 @@ function StatsGrid() {
       {dummyStats.map((stat) => (
         <div className="stat-card" key={stat.id}>
           <h3>{stat.title}</h3>
-          <p style={{ color: stat.color }}>{stat.value}</p>
+          <p style={{ color: stat.color }}>{stat.id === 'hilang' ? jumlahHilang : stat.id === 'temuan' ? jumlahTemuan : stat.value}</p>
         </div>
       ))}
     </div>
