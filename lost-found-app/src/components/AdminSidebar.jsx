@@ -125,11 +125,6 @@ function AdminSidebar() {
       }}
     >
       {/* Logo dan nama aplikasi */}
-      <img
-  src="/logo-icon.png"
-  alt="Logo Lost & Found"
-  style={{ width: '40px', height: '40px', objectFit: 'contain', flexShrink: 0, background: '#fff', borderRadius: '8px', padding: '2px' }}
-/>
       <div
         style={{
           display: 'flex',
@@ -141,14 +136,17 @@ function AdminSidebar() {
           marginBottom: '10px',
         }}
       >
-        <div
+        <img
+          src="/logo-icon.png"
+          alt="Logo Lost & Found"
           style={{
-            width: '22px',
-            height: '22px',
+            width: '44px',
+            height: '44px',
+            objectFit: 'contain',
             flexShrink: 0,
-            border: '2px solid #FBBF24',
-            borderRadius: '4px',
-            backgroundColor: 'transparent',
+            background: '#fff',
+            borderRadius: '10px',
+            padding: '2px',
           }}
         />
 
@@ -279,18 +277,18 @@ function AdminSidebar() {
             padding: '7px 9px',
             border: 'none',
             borderRadius: '6px',
-            backgroundColor: 'transparent',
-            color: '#E2E8F0',
+            backgroundColor: '#DC2626',
+            color: '#FFFFFF',
             fontSize: '15px',
             fontWeight: 600,
             textAlign: 'left',
             cursor: 'pointer',
           }}
           onMouseEnter={(event) => {
-            event.currentTarget.style.backgroundColor = '#1F2937';
+            event.currentTarget.style.backgroundColor = '#B91C1C';
           }}
           onMouseLeave={(event) => {
-            event.currentTarget.style.backgroundColor = 'transparent';
+            event.currentTarget.style.backgroundColor = '#DC2626';
           }}
         >
           <svg
