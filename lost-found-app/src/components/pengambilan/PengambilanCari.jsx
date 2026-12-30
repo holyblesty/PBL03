@@ -1,26 +1,48 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import ItemIcon from '../ItemIcon';
 
 const ITEMS_PER_PAGE = 6;
 
-// Langkah 1: cari postingan di laporan barang temuan (tampilan sama dengan Daftar Barang Temuan).
-// Daftar baru muncul setelah Pamdal mengetik nama atau memilih kategori.
+// Filter yang bisa dipilih dari daftar atau diketik sendiri
+const PILIHAN = [
+  ['kategori', 'Kategori'],
+  ['lokasi', 'Lokasi'],
+  ['warna', 'Warna'],
+];
+
+// Ubah tanggal kalender (2026-12-22) ke format data (22 Des 2026)
+const formatTanggal = (iso) =>
+  new Date(`${iso}T00:00`).toLocaleDateString('id-ID', {
+    day: 'numeric', month: 'short', year: 'numeric',
+  });
+
+const cocok = (teks, cari) =>
+  !cari || String(teks || '').toLowerCase().includes(cari.trim().toLowerCase());
+
+// Langkah 1: cari postingan di laporan barang temuan.
+// Daftar baru muncul setelah Pamdal mengisi pencarian atau salah satu filter.
 export default function PengambilanCari({ pesan, daftarAktif, filter, setFilter, onPilih }) {
   const [page, setPage] = useState(1);
 
-  const kategoriList = useMemo(() => [...new Set(daftarAktif.map((b) => b.kategori))], [daftarAktif]);
+  const sudahCari = Boolean(
+    filter.search.trim() || filter.kategori || filter.lokasi || filter.warna || filter.tanggal
+  );
 
-  const sudahCari = Boolean(filter.search.trim() || filter.kategori);
+  const kata = filter.search.trim().toLowerCase().split(/\s+/).filter(Boolean);
 
-  const filtered = useMemo(() => {
-    if (!sudahCari) return [];
-    const q = filter.search.trim().toLowerCase();
-    return daftarAktif.filter(
-      (b) =>
-        (!q || b.id.toLowerCase().includes(q) || b.nama.toLowerCase().includes(q)) &&
-        (!filter.kategori || b.kategori === filter.kategori)
+  const filtered = !sudahCari ? [] : daftarAktif.filter((b) => {
+    const teks = [b.id, b.nama, b.merekModel, b.warna, b.deskripsi, b.lokasi, b.ruangan, b.detailLokasi]
+      .join(' ')
+      .toLowerCase();
+
+    return (
+      kata.every((k) => teks.includes(k)) &&
+      cocok(b.kategori, filter.kategori) &&
+      cocok([b.lokasi, b.ruangan, b.detailLokasi].join(' '), filter.lokasi) &&
+      cocok(b.warna, filter.warna) &&
+      (!filter.tanggal || b.tanggal === formatTanggal(filter.tanggal))
     );
-  }, [daftarAktif, filter, sudahCari]);
+  });
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / ITEMS_PER_PAGE));
   const currentPage = Math.min(page, totalPages);
@@ -32,6 +54,11 @@ export default function PengambilanCari({ pesan, daftarAktif, filter, setFilter,
     setPage(1);
   };
 
+  const reset = () => {
+    setFilter({ search: '', kategori: '', lokasi: '', status: '', warna: '', tanggal: '' });
+    setPage(1);
+  };
+
   return (
     <>
       {pesan && <p className="pb-warn" role="status">{pesan}</p>}
@@ -39,21 +66,47 @@ export default function PengambilanCari({ pesan, daftarAktif, filter, setFilter,
       <div className="bh-filters pb-filters">
         <input
           type="search"
-          placeholder="Cari kode / nama barang"
-          aria-label="Cari kode atau nama barang"
+          placeholder="Cari kode / nama / ciri barang"
+          aria-label="Cari barang"
           value={filter.search}
           onChange={onFilter('search')}
         />
-        <select value={filter.kategori} onChange={onFilter('kategori')} aria-label="Kategori">
-          <option value="">Kategori</option>
-          {kategoriList.map((k) => <option key={k} value={k}>{k}</option>)}
-        </select>
+
+        {PILIHAN.map(([kunci, label]) => (
+          <React.Fragment key={kunci}>
+            <input
+              type="search"
+              list={`daftar-${kunci}`}
+              placeholder={`${label} (pilih / ketik)`}
+              aria-label={label}
+              value={filter[kunci] || ''}
+              onChange={onFilter(kunci)}
+            />
+            <datalist id={`daftar-${kunci}`}>
+              {[...new Set(daftarAktif.map((b) => b[kunci]).filter(Boolean))].map((nilai) => (
+                <option key={nilai} value={nilai} />
+              ))}
+            </datalist>
+          </React.Fragment>
+        ))}
+
+        <input
+          type="date"
+          aria-label="Tanggal ditemukan"
+          title="Tanggal ditemukan"
+          value={filter.tanggal || ''}
+          onChange={onFilter('tanggal')}
+        />
+
+        {sudahCari && (
+          <button type="button" className="bh-btn" onClick={reset}>Hapus filter</button>
+        )}
       </div>
 
       {!sudahCari && (
         <div className="pb-placeholder">
           <strong>Postingan belum dicari</strong>
-          Ketik nama barang atau pilih kategori di atas untuk mengecek apakah postingannya ada di laporan barang temuan.
+          Ketik nama barang atau pilih filter di atas untuk mengecek apakah postingannya ada di laporan barang temuan.
         </div>
       )}
 
@@ -71,12 +124,18 @@ export default function PengambilanCari({ pesan, daftarAktif, filter, setFilter,
               return (
                 <article
                   className={`bh-card${bisaDiambil ? ' pilih' : ''}`}
-                                    key={b.idDb ? `db-${b.idDb}` : b.id}
+                  key={b.idDb ? `db-${b.idDb}` : b.id}
                 >
                   <div className="bh-photo">
                     <span className="bh-badge">{b.status}</span>
-                    <ItemIcon kategori={b.kategori} />
-                    <small>[ foto barang ]</small>
+                    {b.foto ? (
+                      <img src={b.foto} alt={b.nama} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                    ) : (
+                      <>
+                        <ItemIcon kategori={b.kategori} />
+                        <small>[ foto barang ]</small>
+                      </>
+                    )}
                   </div>
 
                   <div className="bh-body">
@@ -84,6 +143,7 @@ export default function PengambilanCari({ pesan, daftarAktif, filter, setFilter,
                       <h3 className="bh-name">{b.nama}</h3>
                       <span className="bh-code">{b.id}</span>
                     </div>
+                    <div className="bh-meta">{[b.merekModel, b.warna].filter(Boolean).join(' · ')}</div>
                     <div className="bh-loc">
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                         <circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="2.5" />
@@ -92,8 +152,8 @@ export default function PengambilanCari({ pesan, daftarAktif, filter, setFilter,
                     </div>
                     <div className="bh-meta">{b.tanggal} · Penemu: {b.penemu}</div>
                     <button type="button" className="bh-btn" disabled={!bisaDiambil} onClick={() => onPilih(b)}>
-  {bisaDiambil ? 'Pilih Barang' : 'Belum bisa diambil'}
-</button>
+                      {bisaDiambil ? 'Pilih Barang' : 'Belum bisa diambil'}
+                    </button>
                     {!bisaDiambil && (
                       <span className="bh-note">Barang belum diterima di Pos Pamdal / belum dipublikasikan.</span>
                     )}
