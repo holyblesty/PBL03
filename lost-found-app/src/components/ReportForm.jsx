@@ -84,7 +84,10 @@ const RELIGIONS = [
 const MAX_PHOTO_SIZE = 5 * 1024 * 1024;
 const STATUS_PUBLISHED = "Dipublikasikan";
 const STATUS_WAITING_PAMDAL = "Menunggu Penerimaan Barang";
-const PREVIOUS_FORM_STORAGE_KEY = "lost_found_previous_form_data";
+const storageKey = () => {
+    const user = JSON.parse(localStorage.getItem("loginUser") || "{}");
+    return `lost_found_previous_form_data_${user.id}`;
+};
 
 // Menentukan jenis laporan yang sedang diedit.
 const getReportType = (report) => {
@@ -144,7 +147,7 @@ const getReusableFormData = (formType, formData) => {
 const getAllPreviousFormData = () => {
     try {
         return JSON.parse(
-            localStorage.getItem(PREVIOUS_FORM_STORAGE_KEY) || "{}"
+           localStorage.getItem(storageKey()) || "{}"
         );
     } catch (error) {
         console.error("Data sebelumnya gagal dibaca:", error);
@@ -162,7 +165,7 @@ const savePreviousFormData = (formType, formData) => {
         const previousData = getAllPreviousFormData();
 
         localStorage.setItem(
-            PREVIOUS_FORM_STORAGE_KEY,
+            storageKey(),
             JSON.stringify({
                 ...previousData,
                 [formType]: getReusableFormData(formType, formData),
@@ -185,13 +188,14 @@ export default function ReportForm({
     onSubmitReport,
     initialReport = null,
     onCancelEdit,
+        startPage,
 }) {
     const isEditing = Boolean(initialReport);
     const initialType = isEditing
         ? getReportType(initialReport)
         : null;
 
-    const [page, setPage] = useState(initialType || "pilihan");
+       const [page, setPage] = useState(initialType || startPage || "pilihan");
 
     const [lostForm, setLostForm] = useState(() => ({
         ...INITIAL_LOST_FORM,
@@ -239,7 +243,7 @@ export default function ReportForm({
     const [resetCount, setResetCount] = useState(0);
 
     const [hasPreviousData, setHasPreviousData] = useState(
-        Boolean(getPreviousFormData(initialType || "hilang"))
+        Boolean(getPreviousFormData(initialType || startPage || "hilang"))
     );
 
     const photoInputRef = useRef(null);
@@ -254,19 +258,16 @@ export default function ReportForm({
     const setCurrentLocationPhoto = isLost ? setLostLocationPhoto : setFoundLocationPhoto;
 
     // Menggunakan kembali data identitas sebelumnya.
-    const handleUsePreviousData = () => {
-        const formType = isLost ? "hilang" : "temuan";
-        const previousData = getPreviousFormData(formType);
-
-        if (!previousData) {
-            setHasPreviousData(false);
-            setError("Belum ada data identitas sebelumnya.");
-            return;
-        }
+        const handleUsePreviousData = () => {
+        const user = JSON.parse(localStorage.getItem("loginUser") || "{}");
+        const lama = getPreviousFormData(isLost ? "hilang" : "temuan") || {};
 
         setCurrentForm((previous) => ({
             ...previous,
-            ...previousData,
+            ...lama,
+            namaPelapor: user.nama || "",
+            nomorIdentitas: user.nikNim || "",
+            telepon: user.noHp || lama.telepon || "",
         }));
 
         setError("");
@@ -393,6 +394,10 @@ export default function ReportForm({
 
     // Kembali atau membatalkan pengeditan.
     const handleBackToChoices = () => {
+                if (startPage) {
+            onBack?.();
+            return;
+        }
         setPhotoError("");
         setSignatureErrors({});
         setError("");
@@ -406,7 +411,8 @@ export default function ReportForm({
             return;
         }
 
-        setPage("pilihan");
+                                   if (startPage) onBack?.();
+                            else setPage("pilihan");
     };
 
     // Memvalidasi dan mengirim laporan.
@@ -970,7 +976,7 @@ const signatureFields = isLost
 
                     <div className="report-form-body">
                         <form onSubmit={handleSubmit} noValidate>
-                            {!isEditing && hasPreviousData && (
+                            {!isEditing && (
                                 <div
                                     className="report-notice"
                                     style={{
