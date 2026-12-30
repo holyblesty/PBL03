@@ -6,15 +6,7 @@ export default function Navbar() {
   return (
     <header className="lf-navbar">
       <Link to="/" className="lf-navbar__brand">
-        <svg
-          className="lf-navbar__logo"
-          width="32"
-          height="32"
-          viewBox="0 0 32 32"
-          aria-hidden="true"
-        >
-          <rect width="32" height="32" rx="8" fill="#FBBF24" />
-        </svg>
+        <img src="/logo-icon.png" alt="" className="lf-navbar__logo-img" />
         <span className="lf-navbar__title">Lost &amp; Found Kampus</span>
       </Link>
 
