@@ -1,6 +1,3 @@
-
-import { SearchCheck } from "lucide-react";
-
 const NAV_LINKS = [
   { tab: "dashboard", label: "Katalog Barang", number: "01" },
   { tab: "laporan", label: "Buat Laporan", number: "02" },
@@ -23,7 +20,7 @@ export default function UserFooter({ onNavigate }) {
         <div className="user-footer__brand">
           <div className="user-footer__brand-top">
             <div className="user-footer__logo">
-              <SearchCheck size={28} strokeWidth={2.2} />
+              <img src="/logo-icon.png" alt="Logo Lost & Found" style={{ width: '40px', height: '40px', objectFit: 'contain' }} />
             </div>
             <div>
               <p className="user-footer__name">Siap PBL</p>
