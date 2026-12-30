@@ -1,6 +1,6 @@
-
 import React, { useState, useRef } from 'react';
 import { getLoginUser } from '../data/auth';
+import NotifikasiPamdal from './NotifikasiPamdal';
 
 function AdminNavbar() {
   const [isHoveredAdd, setIsHoveredAdd] = useState(false);
@@ -91,7 +91,7 @@ function AdminNavbar() {
       style={{
         minHeight: '70px',
         backgroundColor: colors.bgNavbar,
-               borderBottom: '3px solid #FBBF24',
+        borderBottom: '3px solid #FBBF24',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
@@ -175,7 +175,7 @@ function AdminNavbar() {
           type="button"
           onMouseEnter={() => setIsHoveredAdd(true)}
           onMouseLeave={() => setIsHoveredAdd(false)}
-                    onClick={() => {
+          onClick={() => {
             window.location.href = '/buat-laporan';
           }}
           style={{
@@ -199,48 +199,7 @@ function AdminNavbar() {
           BUAT LAPORAN
         </button>
 
-        <button
-          type="button"
-          aria-label="Notifikasi"
-          title="Notifikasi"
-          onClick={() =>
-            window.alert('Fitur notifikasi akan dihubungkan nanti.')
-          }
-          style={{
-            background: 'none',
-            border: 'none',
-            cursor: 'pointer',
-            position: 'relative',
-            padding: '5px',
-            display: 'flex',
-          }}
-        >
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke={colors.textMain}
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
-            <path d="M10 21h4" />
-          </svg>
-
-          <span
-            style={{
-              position: 'absolute',
-              top: '2px',
-              right: '2px',
-              width: '7px',
-              height: '7px',
-              backgroundColor: '#DC2626',
-              borderRadius: '50%',
-            }}
-          />
-        </button>
+        <NotifikasiPamdal />
 
         <div
           style={{
